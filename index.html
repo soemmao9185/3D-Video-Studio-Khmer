@@ -70,7 +70,7 @@ progress{width:100%;accent-color:var(--accent);height:8px}
     <textarea id="aiTopic" maxlength="6000" placeholder="ឧទាហរណ៍៖ ក្មេងៗមួយក្រុមកំពុងរត់លេងនៅសួនច្បារ។ ក្មេងប្រុសម្នាក់និយាយថា តោះយើងទៅលេងទាំងអស់គ្នា!"></textarea>
   </label>
   <div id="aiAdvanced">
-    <label>រចនាបថ<select id="aiStyle"><option value="pixar" selected>3D Pixar (រូបភាព AI មានចលនា)</option><option value="3d">3D Animation</option><option value="realistic">3D បែបប្រាកដនិយម</option><option value="cartoon">3D Cartoon</option></select></label>
+    <label>រចនាបថ<select id="aiStyle"><option value="realistic" selected>ប្រាកដនិយម (ដូចរូបថតមនុស្សពិត)</option><option value="pixar">3D Pixar (រូបភាព AI មានចលនា)</option><option value="3d">3D Animation</option><option value="cartoon">3D Cartoon</option></select></label>
     <label>ភាសាសំឡេង<select id="aiVoice"><option value="km">ខ្មែរ</option></select></label>
     <label>រយៈពេល<select id="aiDuration"><option value="60" selected>60 វិនាទី</option><option value="30">30 វិនាទី</option><option value="90">90 វិនាទី</option><option value="120">120 វិនាទី</option></select></label>
   </div>
@@ -79,6 +79,10 @@ progress{width:100%;accent-color:var(--accent);height:8px}
     <label style="flex:1">គុណភាព<select id="aiQuality"><option value="720" selected>720p</option><option value="1080">1080p</option></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="aiImages" checked><span>បង្កើតរូបភាព AI សម្រាប់ឈុតនីមួយៗ (មានចលនាកាមេរ៉ា)</span></label>
+  <label class="chk"><input type="checkbox" id="aiVoiceOn" checked><span>បង្កើតសំឡេងអានខ្មែរសម្រាប់ឈុតនីមួយៗ (AI)</span></label>
+  <div class="row"><label class="chk"><input type="checkbox" id="aiMusicOn" checked><span>ភ្លេងផ្ទៃក្រោយ</span></label>
+   <select id="aiMood"><option value="calm">ស្ងប់ស្ងាត់</option><option value="happy">រីករាយ</option><option value="epic">ដូចភាពយន្ត</option></select>
+   <button id="aiMusicBtn" type="button">បង្កើតភ្លេងផ្ទៃក្រោយ</button></div>
   <progress id="aiProg" max="1" value="0" hidden></progress>
   <details>
     <summary>ការតភ្ជាប់ AI Backend (ត្រូវការម៉ាស៊ីនមេ)</summary>
@@ -91,6 +95,7 @@ progress{width:100%;accent-color:var(--accent);height:8px}
     <button id="aiBtn" class="primary">បង្កើតផែនការឈុតឆាក</button>
     <button id="aiPreviewBtn" type="button">ប្រើគំរូសាកល្បង</button>
     <button id="aiStop" type="button" hidden>ឈប់</button>
+    <button id="aiVoiceBtn" type="button">បង្កើតសំឡេងសម្រាប់ឈុតទាំងអស់</button>
     <button id="addPics" type="button">បន្ថែមរូបភាពរបស់អ្នក (១ រូប = ១ ឈុត)</button>
     <input type="file" id="picsFile" accept="image/*" multiple hidden>
   </div>
@@ -120,6 +125,7 @@ progress{width:100%;accent-color:var(--accent);height:8px}
       <div class="row" id="trRow" hidden><button id="toEn">ខ្មែរ → English</button><button id="toKm">English → ខ្មែរ</button></div>
       <label class="file"><span data-t="voice"></span><input type="file" id="voiceFile" accept="audio/*"></label>
       <div class="row"><span id="voiceName"></span><button id="voiceDel" data-t="remove"></button></div>
+      <div class="row"><button id="voiceGen" type="button">បង្កើតសំឡេងឈុតនេះឡើងវិញ (AI)</button></div>
     </div>
     <div class="pane" id="p-pic">
       <img id="picThumb" alt="" hidden>
@@ -396,6 +402,7 @@ function lists(){
  const ol=$("objList");ol.textContent="";S().objects.forEach((o,i)=>ol.append(button(t(o.type),String(i+1),i===oi,()=>{oi=i;refresh()})));
  $("objEdit").hidden=!O()}
 function refresh(){
+ if(!rec)document.querySelectorAll("[data-s]").forEach(e=>{e.disabled=false}); // safety: text boxes are never left locked outside an export
  const s=S();if(oi>=s.objects.length)oi=Math.max(0,s.objects.length-1);
  for(const e of document.querySelectorAll("[data-s]"))if(e.id!=="cam")e.value=s[e.dataset.s];
  options($("cam"),CAMS.map(c=>[c,t(c)]),s.cam);options($("floor"),[["1",t("on")],["0",t("off")]],s.floor?"1":"0");
@@ -511,11 +518,70 @@ on("picsFile","change",async e=>{const fs=[...e.target.files];e.target.value="";
  catch(x){say(t("badFile"),true)}});
 on("aiStop","click",()=>{if(job)job.cancel=true});
 
+/* ---------- Khmer voice-over (one audio per scene, made by the backend) ---------- */
+function speechEndpoint(){const v=$("aiEndpoint").value.trim()||"/api/video/plan";return new URL("speech",new URL(v,location.href)).href}
+async function storeAudio(name,url){const id=uid();M[id]={kind:"audio",name,url};await loadMedia(id);if(!bufs[id]){delete M[id];throw new Error("audio")}dbPut("m:"+id,M[id]);return id}
+async function fetchVoice(url,text){
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),120000);
+ try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,body:JSON.stringify({text})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||!d.audio)throw new Error(d.error||("HTTP "+r.status));
+  return await storeAudio("voice.wav",d.audio)}
+ catch(e){throw e.name==="AbortError"?new Error("ការតភ្ជាប់អស់ពេល"):e}
+ finally{clearTimeout(to)}}
+async function makeVoices(){
+ const url=speechEndpoint(),n=P.scenes.length;let ok=0,problem="";
+ job={cancel:false};$("aiProg").hidden=false;$("aiStop").hidden=false;
+ for(let i=0;i<n&&!job.cancel;i++){const s=P.scenes[i],text=(s.subKm||s.subEn||"").trim();if(!text)continue;
+  $("aiProg").value=i/n;aiStatus("កំពុងបង្កើតសំឡេង "+(i+1)+"/"+n+"…");
+  try{const id=await fetchVoice(url,text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);ok++;changed();refresh()}
+  catch(e){problem=e.message||"error";break}}
+ const stopped=job.cancel;job=null;$("aiProg").hidden=true;$("aiStop").hidden=true;
+ if(problem)aiStatus("បង្កើតសំឡេងមិនបានទេ៖ "+problem+" ("+ok+"/"+n+")",true);
+ else aiStatus(stopped?t("cancelled"):"រួចរាល់៖ បានបង្កើតសំឡេង "+ok+" ឈុត។ សូមចុច «ចាក់» ដើម្បីស្តាប់។")}
+on("voiceGen","click",async()=>{const s=S(),text=(s.subKm||s.subEn||"").trim();if(!text){say(t("needText"));return}
+ pause();$("voiceGen").disabled=true;say("កំពុងបង្កើតសំឡេង…");
+ try{const id=await fetchVoice(speechEndpoint(),text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);changed();refresh();say("រួចរាល់៖ សំឡេងថ្មីសម្រាប់ឈុតនេះ។ ចុច «ចាក់» ដើម្បីស្តាប់។")}
+ catch(e){say("បង្កើតសំឡេងមិនបានទេ៖ "+(e.message||"error"),true)}
+ $("voiceGen").disabled=false});
+// after the Khmer caption is edited, remind that the old voice still says the old text
+$("subKm").addEventListener("input",()=>{if(M[S().voice])say("អក្សរបានកែ ប៉ុន្តែសំឡេងនៅតែអានអក្សរចាស់។ ចុច «បង្កើតសំឡេងឈុតនេះឡើងវិញ (AI)»។")});
+/* ---------- background music (made inside the browser, no API needed) ---------- */
+const MOODS={
+ calm:{bpm:70,root:57,chords:[[0,4,7],[5,9,12],[7,11,14],[0,4,7]],arp:.5,wave:"sine",gain:.55,cut:2400},
+ happy:{bpm:112,root:60,chords:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]],arp:.25,wave:"triangle",gain:.6,cut:3200},
+ epic:{bpm:84,root:55,chords:[[0,3,7],[8,12,15],[5,8,12],[7,10,14]],arp:.5,wave:"sawtooth",gain:.32,cut:1300}
+};
+async function renderMusic(mood){
+ const m=MOODS[mood]||MOODS.calm,rate=22050,beat=60/m.bpm,bar=beat*4,bars=Math.max(8,Math.ceil(24/bar/4)*4),dur=bar*bars;
+ const oc=new OfflineAudioContext(1,Math.ceil(dur*rate),rate),master=oc.createGain(),lp=oc.createBiquadFilter();
+ master.gain.value=m.gain;lp.type="lowpass";lp.frequency.value=m.cut;master.connect(lp);lp.connect(oc.destination);
+ const hz=n=>440*Math.pow(2,(n-69)/12);
+ const note=(n,t,len,type,vol,att)=>{const o=oc.createOscillator(),g=oc.createGain();o.type=type;o.frequency.value=hz(n);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+len+.05)};
+ const step=beat*m.arp,pluck=m.wave==="sawtooth"?"triangle":m.wave;
+ for(let b=0;b<bars;b++){const ch=m.chords[b%m.chords.length],t=b*bar;
+  for(const iv of ch)note(m.root-12+iv,t,bar*1.02,"sine",.16,bar*.35);
+  note(m.root-24+ch[0],t,bar,"sine",.22,.05);
+  for(let k=0;k*step<bar-.01;k++)note(m.root+12+ch[k%ch.length]+(k%6>=3?12:0),t+k*step,step*2.4,pluck,.09,.01)}
+ return await oc.startRendering()}
+function wavUrl(buf){const d=buf.getChannelData(0),n=d.length,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);let peak=0;for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(d[i]));const k=peak?.85/peak:1;
+ const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]*k))*32767,true);
+ let bin="";const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+ return "data:audio/wav;base64,"+btoa(bin)}
+async function makeMusic(){const mood=$("aiMood").value;aiStatus("កំពុងបង្កើតភ្លេងផ្ទៃក្រោយ…");
+ try{const id=await storeAudio("music-"+mood+".wav",wavUrl(await renderMusic(mood)));P.music=id;P.vol=.25;changed();refresh();aiStatus("រួចរាល់៖ បានដាក់ភ្លេងផ្ទៃក្រោយ។ អាចកែកម្រិតសំឡេងភ្លេងនៅផ្ទាំង «ការកំណត់»។")}
+ catch(e){aiStatus("បង្កើតភ្លេងមិនបានទេ៖ "+(e.message||"error"),true)}}
+on("aiMusicBtn","click",async()=>{pause();setAiBusy(true);try{await makeMusic()}finally{setAiBusy(false)}});
+on("aiVoiceBtn","click",async()=>{pause();setAiBusy(true);try{await makeVoices()}finally{setAiBusy(false)}});
+
 /* ---------- AI video generator ---------- */
 let AI=null;
 const AI_ENDPOINT_KEY="studio3d_ai_endpoint";
 function aiStatus(message,isError=false){const el=$("aiStatus");if(el)el.textContent=message;say(message,isError)}
-function setAiBusy(on){$("aiBtn").disabled=on;$("aiPreviewBtn").disabled=on}
+function setAiBusy(on){$("aiBtn").disabled=on;$("aiPreviewBtn").disabled=on;$("aiVoiceBtn").disabled=on;$("aiMusicBtn").disabled=on}
 let job=null;
 function buildDemoScenes(topic,duration){
  const count=Math.max(3,Math.min(8,Math.ceil(duration/10))),each=duration/count;
@@ -571,6 +637,8 @@ async function requestAiPlan(){
   P.aspect=$("aiAspect").value;P.quality=$("aiQuality").value;P.vlang="km";P.scenes=next.scenes;P.music=null;
   si=oi=0;pos=0;resize();changed();refresh();aiStatus("បានបង្កើត Storyboard ដោយ AI។ សូមពិនិត្យឈុតឆាក មុននាំចេញវីដេអូ។");
   if($("aiImages").checked)await makeImages(url);
+  if($("aiVoiceOn").checked)await makeVoices();
+  if($("aiMusicOn").checked)await makeMusic();
  }catch(e){aiStatus(e.name==="AbortError"?"ការតភ្ជាប់អស់ពេល។ សូមពិនិត្យ Backend Server។":"មិនអាចបង្កើតបានទេ៖ "+(e.message||"Network error")+"។ ពិនិត្យ URL, CORS និង Backend logs។",true)}
  finally{setAiBusy(false)}
 }
