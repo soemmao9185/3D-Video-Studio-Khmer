@@ -18,32 +18,36 @@ try {
 const env = (k, d = "") => process.env[k] || d;
 const realKey = (k) => (k && !/^put_your|your_real_key|^sk-\.\.\.$/i.test(k) ? k : "");
 const PORT = Number(env("PORT", "3000"));
-const OPENAI_KEY = realKey(env("OPENAI_API_KEY"));
 const GEMINI_KEY = realKey(env("GEMINI_API_KEY"));
-const OPENAI_BASE = env("OPENAI_BASE_URL", "https://api.openai.com/v1");
+const OPENAI_KEY = realKey(env("OPENAI_API_KEY"));
 const GEMINI_BASE = env("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta");
+const OPENAI_BASE = env("OPENAI_BASE_URL", "https://api.openai.com/v1");
+
 const TEXT_MODEL = env("OPENAI_MODEL", "gpt-4o-mini");
-const OPENAI_IMAGE_MODELS = [env("OPENAI_IMAGE_MODEL", "gpt-image-1"), "gpt-image-1", "dall-e-3"]; // dall-e-3 works on accounts without gpt-image-1 access
-const GEMINI_TEXT_MODELS = [env("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite"), "gemini-3.8-flash", "gemini-2.5-flash"];
-// Nano Banana 2 first (better quality); the cheaper Lite and the older model are backups. For the best quality set GEMINI_IMAGE_MODEL=gemini-3-pro-image in Render.
-const GEMINI_IMAGE_MODELS = [env("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"), "gemini-3.1-flash-lite-image", "gemini-2.5-flash-image"];
-const OPENAI_IMAGE_QUALITY = env("OPENAI_IMAGE_QUALITY", "high"); // gpt-image-1: low | medium | high
-// Main provider = Gemini (override with PLAN_PROVIDER / IMAGE_PROVIDER = "openai").
-// If the other provider also has a key, it is used automatically as a backup when the main one is busy or fails.
-const hasKey = { openai: !!OPENAI_KEY, gemini: !!GEMINI_KEY };
-const otherOf = (p) => (p === "openai" ? "gemini" : "openai");
+const OPENAI_IMAGE_MODELS = [env("OPENAI_IMAGE_MODEL", "gpt-image-1"), "dall-e-3"];
+const GEMINI_TEXT_MODELS = [env("GEMINI_TEXT_MODEL", "gemini-2.5-flash"), "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+const GEMINI_IMAGE_MODELS = [env("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image"), "imagen-3.0-generate-002", "gemini-2.0-flash-exp"];
+const OPENAI_IMAGE_QUALITY = env("OPENAI_IMAGE_QUALITY", "high");
+
+// កំណត់ឲ្យប្រើ Gemini ជាចម្បងសម្រាប់ទាំងអស់ (Plan, Image, និង Speech)
+const hasKey = { gemini: !!GEMINI_KEY, openai: !!OPENAI_KEY };
+const otherOf = (p) => (p === "gemini" ? "openai" : "gemini");
 const choose = (want) => (hasKey[want] ? want : hasKey.gemini ? "gemini" : hasKey.openai ? "openai" : "none");
+
 const PLAN_PROVIDER = choose(env("PLAN_PROVIDER", "gemini"));
 const IMAGE_PROVIDER = choose(env("IMAGE_PROVIDER", "gemini"));
+const SPEECH_PROVIDER = choose(env("SPEECH_PROVIDER", "gemini"));
+
 const PLAN_FALLBACK = PLAN_PROVIDER !== "none" && hasKey[otherOf(PLAN_PROVIDER)] ? otherOf(PLAN_PROVIDER) : "";
 const IMAGE_FALLBACK = IMAGE_PROVIDER !== "none" && hasKey[otherOf(IMAGE_PROVIDER)] ? otherOf(IMAGE_PROVIDER) : "";
+const SPEECH_FALLBACK = SPEECH_PROVIDER !== "none" && hasKey[otherOf(SPEECH_PROVIDER)] ? otherOf(SPEECH_PROVIDER) : "";
+
 const allowedOrigins = env("ALLOWED_ORIGINS").split(",").map((x) => x.trim()).filter(Boolean);
 
-if (PLAN_PROVIDER === "none") {
-  // Do not exit: the site must still start (e.g. on Render) so the problem is visible in the page and /api/health.
-  console.error("WARNING: no API key found. Set OPENAI_API_KEY (or GEMINI_API_KEY) in .env, or in Render > Environment.");
+if (!GEMINI_KEY) {
+  console.error("WARNING: GEMINI_API_KEY is missing! Please set GEMINI_API_KEY in .env or Render > Environment.");
 }
-const NO_KEY = { error: "Server មិនទាន់មាន API key ទេ។ សូមដាក់ OPENAI_API_KEY ក្នុង Render > Environment (ឬ .env) រួច Deploy ម្ដងទៀត។" };
+const NO_KEY = { error: "Server មិនទាន់មាន GEMINI_API_KEY ទេ។ សូមដាក់ GEMINI_API_KEY ក្នុង Render > Environment (ឬ .env) រួច Deploy ម្ដងទៀត។" };
 
 /* ---------- small helpers ---------- */
 const uniq = (a) => [...new Set(a.filter(Boolean))];
@@ -66,11 +70,10 @@ async function postJson(url, headers, body, timeout = 120000) {
 }
 
 /* ---------- retry + backup provider ---------- */
-const isOverloaded = (e) => e?.status === 429 || e?.status >= 500;                       // busy / server error
-const isRetryable = (e) => isOverloaded(e) || e?.name === "AbortError" || e instanceof TypeError; // + timeout / network
+const isOverloaded = (e) => e?.status === 429 || e?.status >= 500;
+const isRetryable = (e) => isOverloaded(e) || e?.name === "AbortError" || e instanceof TypeError;
 const isSafety = (e) => e?.status === 400 && /safety|policy|moderation/i.test(e?.message || "");
 
-// Run fn; if it fails with a temporary error wait 2s, 4s... and try again.
 async function withRetry(fn, label, tries = 3) {
   for (let i = 0; ; i++) {
     try { return await fn(); }
@@ -83,7 +86,6 @@ async function withRetry(fn, label, tries = 3) {
   }
 }
 
-// Try the main provider (with retries). If it still fails, use the backup provider.
 async function runWithFallback(label, primary, fallback, fns, ...args) {
   try {
     return await withRetry(() => fns[primary](...args), `${label}:${primary}`, fallback ? 2 : 3);
@@ -102,8 +104,9 @@ function limited(ip, bucket, max) {
   list.push(now); hits.set(key, list);
   return list.length > max;
 }
-const PLAN_MAX = Number(env("RATE_LIMIT_PER_15_MIN", "20"));
+const PLAN_MAX = Number(env("RATE_LIMIT_PER_15_MIN", "25"));
 const IMAGE_MAX = Number(env("IMAGE_LIMIT_PER_15_MIN", "120"));
+const SPEECH_MAX = Number(env("SPEECH_LIMIT_PER_15_MIN", "120"));
 
 /* ---------- text: story plan ---------- */
 const types = ["temple", "person", "house", "tree", "box", "sphere", "torus", "cylinder", "cone", "pyramid", "gem", "star"];
@@ -116,22 +119,22 @@ const allowedQualities = new Set(["720", "1080"]);
 const allowedDurations = new Set([30, 60, 90, 120]);
 
 const SYSTEM = [
-  "You are a storyboard writer for a Khmer-language animated video studio.",
+  "You are a master storyboard writer and 3D art director for a Khmer-language animated video studio.",
   "Reply with ONLY one JSON object, no markdown.",
   'Shape: {"characters":string,"scenes":[{"titleKm":string,"titleEn":string,"subKm":string,"subEn":string,"imagePrompt":string,"motion":"zin|zout|left|right|up","bg1":"#rrggbb","bg2":"#rrggbb","cam":"still|zoom|pan|circle","objects":[{"type":"person|temple|tree|house|box|sphere|torus|cylinder|cone|pyramid|gem|star","color":"#rrggbb","x":number,"y":number,"z":number,"s":number,"anim":"none|spin|float|bounce|orbit|pulse"}]}]}',
-  '"characters": ONE English sentence (max 40 words) describing the recurring characters (age, clothes, hair) and the setting, so every picture looks consistent.',
-  "titleKm/titleEn: 2 to 4 words. subKm: narration in natural spoken Khmer, 1 to 2 short sentences. subEn: the same in English.",
-  '"imagePrompt": English, max 45 words, ONE single picture for the scene: who is doing what, where, mood, camera angle. No text in the picture.',
-  "Respect the user's story. Beginning, middle and end. If the story fits, set it in Cambodia (Khmer villages, temples, rice fields).",
-  "If the visual style is realistic, write characters and imagePrompt like a photographer's brief for REAL people (ethnicity, age, clothes, expression, natural light, lens, location) and never use the words cartoon, 3D, animated or Pixar.",
-  "objects: 1 to 3 simple 3D placeholders (used only if the picture cannot be generated)."
+  '"characters": ONE English sentence (max 45 words) describing the recurring characters (age, facial features, clothes, hair) and environment so every frame stays 100% consistent.',
+  "titleKm/titleEn: 2 to 4 words. subKm: expressive, natural spoken Khmer narration (1 to 2 short sentences, easy for TTS to pronounce clearly with proper punctuation). subEn: English translation.",
+  '"imagePrompt": Detailed English prompt (max 55 words) for ONE cinematic scene: dynamic action, rich facial expression, lighting (golden hour, volumetric rays, vibrant depth), camera angle (wide shot, close-up, low angle). No text or letters in the image.',
+  "Respect the user's story with a clear beginning, middle, and end. Set it in vibrant Cambodia when appropriate.",
+  "If visual style is realistic, describe real photography (natural skin texture, 85mm lens, real lighting) and avoid cartoon/3D terms. If visual style is pixar or 3d, describe rich 3D animated film characters and environments.",
+  "objects: 1 to 3 3D scene elements positioned naturally."
 ].join(" ");
 
 function normalizePlan(raw, duration) {
   if (!raw || !Array.isArray(raw.scenes) || raw.scenes.length < 3) throw new Error("Model did not return enough scenes");
   const source = raw.scenes.slice(0, 12);
   const each = duration / source.length;
-  const characters = String(raw.characters || "").slice(0, 400);
+  const characters = String(raw.characters || "").slice(0, 450);
   return {
     characters,
     scenes: source.map((s, i) => ({
@@ -139,7 +142,7 @@ function normalizePlan(raw, duration) {
       titleEn: String(s.titleEn || "").slice(0, 100),
       subKm: String(s.subKm || "").slice(0, 500),
       subEn: String(s.subEn || "").slice(0, 500),
-      imagePrompt: String(s.imagePrompt || "").slice(0, 600),
+      imagePrompt: String(s.imagePrompt || "").slice(0, 650),
       motion: motions.includes(s.motion) ? s.motion : "auto",
       dur: i === source.length - 1 ? duration - each * (source.length - 1) : each,
       bg1: hex(s.bg1, "#1d2b64"),
@@ -156,6 +159,21 @@ function normalizePlan(raw, duration) {
   };
 }
 
+async function planGemini(userText) {
+  let last;
+  for (const model of uniq(GEMINI_TEXT_MODELS)) {
+    try {
+      const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ parts: [{ text: userText }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+      });
+      return (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+    } catch (e) { last = e; if (e.status !== 404 && !isOverloaded(e)) throw e; }
+  }
+  throw last;
+}
+
 async function planOpenAI(userText) {
   const j = await postJson(`${OPENAI_BASE}/chat/completions`, { Authorization: `Bearer ${OPENAI_KEY}` }, {
     model: TEXT_MODEL,
@@ -165,33 +183,59 @@ async function planOpenAI(userText) {
   return j?.choices?.[0]?.message?.content || "";
 }
 
-async function planGemini(userText) {
-  let last;
-  for (const model of uniq(GEMINI_TEXT_MODELS)) {
-    try {
-      const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ parts: [{ text: userText }] }],
-        generationConfig: { responseMimeType: "application/json" }
-      });
-      return (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-    } catch (e) { last = e; if (e.status !== 404 && !isOverloaded(e)) throw e; } // 404 or busy: try the next Gemini model
-  }
-  throw last;
-}
-
-const planFns = { openai: planOpenAI, gemini: planGemini };
+const planFns = { gemini: planGemini, openai: planOpenAI };
 const planText = (userText) => runWithFallback("plan", PLAN_PROVIDER, PLAN_FALLBACK, planFns, userText);
 
-/* ---------- images ---------- */
+/* ---------- images: 3D & Cinematic Enhancement ---------- */
 const STYLE_TEXT = {
-  pixar: "Pixar-style 3D animated movie still, adorable expressive characters with big eyes, soft cinematic lighting, rich vibrant colors, shallow depth of field, ultra detailed.",
-  "3d": "High quality 3D animation film still, stylized characters, cinematic lighting, detailed environment.",
+  pixar: "Masterpiece 3D animated movie still in the style of Pixar and Disney Animation, adorable expressive characters with lifelike sparkling eyes, subsurface skin scattering, lush vibrant colors, volumetric god rays, golden hour rim lighting, Unreal Engine 5 and Octane Render quality, shallow depth of field, 8k ultra detailed.",
+  "3d": "High-budget 3D animated feature film still, stylized expressive characters, rich textures, global illumination, soft cinematic shadows, vibrant atmospheric lighting, sharp focus, 8k render.",
   realistic: "Ultra-realistic professional photograph of real people and real places, shot on a full-frame camera with an 85mm f/1.8 lens, natural skin texture with pores and fine detail, lifelike expressive faces, correct anatomy and hands, soft natural golden light, cinematic color grading, sharp focus, 8k. Looks like a real photo, not an illustration, not CGI, not 3D render, not cartoon.",
-  cartoon: "Colorful 3D cartoon illustration, friendly characters, bright cheerful palette, clean shapes."
+  cartoon: "Vibrant 3D stylized cartoon illustration, charming expressive characters, cheerful saturated color palette, smooth sculpted shapes, soft studio rim lighting, clean cinematic composition."
 };
 const OPENAI_SIZE = { "16:9": "1536x1024", "9:16": "1024x1536", "1:1": "1024x1024" };
 const DALLE_SIZE = { "16:9": "1792x1024", "9:16": "1024x1792", "1:1": "1024x1024" };
+
+async function imageGemini(prompt, aspect) {
+  let last;
+  for (const model of uniq(GEMINI_IMAGE_MODELS)) {
+    // សម្រាប់ Imagen 3 ប្រើ predict endpoint
+    if (model.startsWith("imagen-")) {
+      try {
+        const j = await postJson(`${GEMINI_BASE}/models/${model}:predict`, { "x-goog-api-key": GEMINI_KEY }, {
+          instances: [{ prompt }],
+          parameters: { sampleCount: 1, aspectRatio: aspect }
+        }, 180000);
+        const b64 = j?.predictions?.[0]?.bytesBase64Encoded;
+        if (!b64) throw new HttpError(502, "No image returned from Imagen");
+        return { mime: j?.predictions?.[0]?.mimeType || "image/png", b64 };
+      } catch (e) {
+        last = e;
+        if (e.status === 404 || e.status === 400 || isOverloaded(e)) continue;
+        throw e;
+      }
+    }
+    // សម្រាប់ Gemini Native Image Generation
+    for (const cfg of [{ imageConfig: { aspectRatio: aspect } }, {}]) {
+      try {
+        const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE"], ...cfg }
+        }, 180000);
+        const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
+        const d = part && (part.inlineData || part.inline_data);
+        if (!d?.data) throw new HttpError(502, "No image returned");
+        return { mime: d.mimeType || d.mime_type || "image/png", b64: d.data };
+      } catch (e) {
+        last = e;
+        if (e.status === 400) continue;
+        if (e.status === 404 || isOverloaded(e)) break;
+        throw e;
+      }
+    }
+  }
+  throw last;
+}
 
 async function imageOpenAI(prompt, aspect) {
   let last;
@@ -210,9 +254,9 @@ async function imageOpenAI(prompt, aspect) {
         throw new HttpError(502, "No image returned");
       } catch (e) {
         last = e;
-        if (/does not exist|must be verified|do not have access|not have access/i.test(e.message || "")) break; // this key cannot use this model: next model
-        if (e.status === 400 && withSize) continue;          // try again without the size
-        if (e.status === 404 || e.status === 400) break;     // try the next model
+        if (/does not exist|must be verified|do not have access|not have access/i.test(e.message || "")) break;
+        if (e.status === 400 && withSize) continue;
+        if (e.status === 404 || e.status === 400) break;
         throw e;
       }
     }
@@ -220,48 +264,22 @@ async function imageOpenAI(prompt, aspect) {
   throw last;
 }
 
-async function imageGemini(prompt, aspect) {
-  let last;
-  for (const model of uniq(GEMINI_IMAGE_MODELS)) {
-    for (const cfg of [{ responseFormat: { image: { aspectRatio: aspect } } }, { imageConfig: { aspectRatio: aspect } }, {}]) {
-      try {
-        const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"], ...cfg }
-        }, 180000);
-        const part = (j?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
-        const d = part && (part.inlineData || part.inline_data);
-        if (!d?.data) throw new HttpError(502, "No image returned");
-        return { mime: d.mimeType || d.mime_type || "image/png", b64: d.data };
-      } catch (e) {
-        last = e;
-        if (e.status === 400) continue;
-        if (e.status === 404 || isOverloaded(e)) break;   // next Gemini model
-        throw e;
-      }
-    }
-  }
-  throw last;
-}
-
-const imageFns = { openai: imageOpenAI, gemini: imageGemini };
+const imageFns = { gemini: imageGemini, openai: imageOpenAI };
 const makeImage = (prompt, aspect) => runWithFallback("image", IMAGE_PROVIDER, IMAGE_FALLBACK, imageFns, prompt, aspect);
 
-/* ---------- speech: Khmer voice-over for each scene ---------- */
-const GEMINI_VOICE = env("GEMINI_VOICE", "Kore");
+/* ---------- speech: Gemini Native TTS (Khmer voice-over) ---------- */
+const ALLOWED_GEMINI_VOICES = new Set(["Kore", "Puck", "Charon", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"]);
+const DEFAULT_GEMINI_VOICE = env("GEMINI_VOICE", "Kore");
 const OPENAI_TTS_MODEL = env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts");
 const OPENAI_VOICE = env("OPENAI_VOICE", "alloy");
-const SPEECH_PROVIDER = choose(env("SPEECH_PROVIDER", "gemini"));
-const SPEECH_FALLBACK = SPEECH_PROVIDER !== "none" && hasKey[otherOf(SPEECH_PROVIDER)] ? otherOf(SPEECH_PROVIDER) : "";
-const SPEECH_MAX = Number(env("SPEECH_LIMIT_PER_15_MIN", "120"));
-// Tried in order; a model/API that is missing or rejects the request (400/404) or is busy -> next one.
-const GEMINI_TTS_ATTEMPTS = [
-  { api: "interactions", model: env("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts") },
-  { api: "interactions", model: "gemini-3.8-flash-lite-tts" },
-  { api: "generate", model: "gemini-2.5-flash-preview-tts" }
-].filter((a, i, all) => a.model && all.findIndex((b) => b.api === a.api && b.model === a.model) === i);
 
-// Find the first base64 audio blob anywhere in a JSON reply (the reply shape differs between Gemini APIs).
+// ម៉ូដែល Gemini TTS ដែលគាំទ្រការបង្កើតសំឡេងនិយាយ (Audio Output)
+const GEMINI_TTS_MODELS = uniq([
+  env("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts"),
+  "gemini-2.5-pro-preview-tts",
+  "gemini-2.5-flash"
+]);
+
 function findAudio(node, mime) {
   if (!node || typeof node !== "object") return null;
   const m = node.mime_type || node.mimeType || mime;
@@ -269,6 +287,7 @@ function findAudio(node, mime) {
   for (const v of Object.values(node)) { const f = findAudio(v, m); if (f) return f; }
   return null;
 }
+
 function pcmToWav(pcm, rate = 24000) {
   const h = Buffer.alloc(44);
   h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVE", 8); h.write("fmt ", 12);
@@ -276,7 +295,7 @@ function pcmToWav(pcm, rate = 24000) {
   h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
   return Buffer.concat([h, pcm]);
 }
-// Make sure the browser gets something it can decode: keep WAV/MP3 as is, add a WAV header to raw PCM.
+
 function toPlayable(found) {
   const mime = String(found.mime || "").toLowerCase();
   const buf = Buffer.from(found.b64, "base64");
@@ -286,27 +305,30 @@ function toPlayable(found) {
   return { mime: "audio/wav", b64: pcmToWav(buf, rate).toString("base64") };
 }
 
-async function speechGemini(text) {
+async function speechGemini(text, voiceName) {
+  const voice = ALLOWED_GEMINI_VOICES.has(voiceName) ? voiceName : DEFAULT_GEMINI_VOICE;
+  // ណែនាំ Gemini ឲ្យអានអត្ថបទខ្មែរឲ្យបានច្បាស់ ធម្មជាតិ និងមានមនោសញ្ចេតនា
+  const ttsPrompt = `Read the following text aloud naturally, expressively, and clearly in its exact language (Khmer/English) as a professional storyteller without adding extra words:\n\n"${text}"`;
   let last;
-  for (const { api, model } of GEMINI_TTS_ATTEMPTS) {
+  for (const model of GEMINI_TTS_MODELS) {
     try {
-      const j = api === "interactions"
-        ? await postJson(`${GEMINI_BASE}/interactions`, { "x-goog-api-key": GEMINI_KEY }, {
-            model,
-            input: [{ type: "user_input", content: [{ type: "text", text }] }],
-            response_format: { type: "audio" },
-            generation_config: { speech_config: [{ voice: GEMINI_VOICE }] }
-          }, 120000)
-        : await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
-            contents: [{ parts: [{ text }] }],
-            generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: GEMINI_VOICE } } } }
-          }, 120000);
+      const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
+        contents: [{ parts: [{ text: ttsPrompt }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voice }
+            }
+          }
+        }
+      }, 120000);
       const found = findAudio(j);
-      if (!found) throw new HttpError(502, "No audio returned");
+      if (!found) throw new HttpError(502, "Gemini did not return audio data");
       return toPlayable(found);
     } catch (e) {
       last = e;
-      console.warn(`[speech:gemini] ${api}/${model}: ${e.status || e.name} ${String(e.message).slice(0, 160)}`);
+      console.warn(`[speech:gemini] ${model}: ${e.status || e.name} ${String(e.message).slice(0, 160)}`);
       if (e.status !== 400 && e.status !== 404 && !isOverloaded(e) && e.status !== 502) throw e;
     }
   }
@@ -328,17 +350,17 @@ async function speechOpenAI(text) {
   } finally { clearTimeout(timer); }
 }
 
-const speechFns = { openai: speechOpenAI, gemini: speechGemini };
+const speechFns = { gemini: speechGemini, openai: speechOpenAI };
 
 /* ---------- error messages (Khmer) ---------- */
 function explain(e) {
   console.error("Request failed:", e?.status || "", e?.message || e);
-  if (e?.status === 429) return [429, "ឥណទាន ឬកូតាមិនគ្រប់គ្រាន់ ឬសំណើច្រើនពេក។ សូមពិនិត្យ Usage និង Billing របស់ API។"];
-  if (e?.status === 401 || e?.status === 403) return [502, "API Key មិនត្រឹមត្រូវ ឬមិនមានសិទ្ធិប្រើប្រាស់ម៉ូដែលនេះ។"];
-  if (e?.status === 400 && /safety|policy|moderation/i.test(e.message || "")) return [422, "AI បដិសេធរូបភាពនេះ (សុវត្ថិភាព)។ សូមកែការពិពណ៌នា។"];
-  if (e?.status >= 500) return [503, "AI កំពុងជាប់រវល់ខ្លាំង។ សូមរង់ចាំបន្តិច ហើយសាកម្ដងទៀត។"];
-  if (e?.name === "AbortError") return [504, "AI ឆ្លើយតបយូរពេក។ សូមសាកម្ដងទៀត។"];
-  return [502, "មានបញ្ហាក្នុងការភ្ជាប់ AI។ សូមមើល Server log។"];
+  if (e?.status === 429) return [429, "កូតា Gemini API ពេញ ឬសំណើច្រើនពេក។ សូមរង់ចាំបន្តិច ឬពិនិត្យ Google AI Studio Quota។"];
+  if (e?.status === 401 || e?.status === 403) return [502, "Gemini API Key មិនត្រឹមត្រូវ ឬមិនមានសិទ្ធិប្រើប្រាស់ម៉ូដែលនេះ។"];
+  if (e?.status === 400 && /safety|policy|moderation/i.test(e.message || "")) return [422, "AI បដិសេធខ្លឹមសារនេះ (សុវត្ថិភាព)។ សូមកែការពិពណ៌នា។"];
+  if (e?.status >= 500) return [503, "ម៉ាស៊ីនមេ Gemini កំពុងជាប់រវល់។ សូមរង់ចាំបន្តិច ហើយសាកម្ដងទៀត។"];
+  if (e?.name === "AbortError") return [504, "Gemini ឆ្លើយតបយូរពេក។ សូមសាកម្ដងទៀត។"];
+  return [502, "មានបញ្ហាក្នុងការភ្ជាប់ Gemini API។ សូមមើល Server log។"];
 }
 
 /* ---------- http server ---------- */
@@ -392,7 +414,7 @@ const server = http.createServer(async (req, res) => {
         const text = await planText(`Story (Khmer or any language):\n${prompt}\n\nVisual style: ${b.style}. Duration: ${duration} seconds. Write exactly ${count} scenes.`);
         let parsed;
         try { parsed = JSON.parse(text.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim()); }
-        catch { return send(res, 502, { error: "AI មិនបានផ្ញើទិន្នន័យផែនការត្រឹមត្រូវទេ។ សូមសាកម្ដងទៀត។" }); }
+        catch { return send(res, 502, { error: "Gemini មិនបានផ្ញើទិន្នន័យផែនការត្រឹមត្រូវទេ។ សូមសាកម្ដងទៀត។" }); }
         return send(res, 200, normalizePlan(parsed, duration));
       } catch (e) {
         if (e instanceof HttpError && (e.status === 400 || e.status === 413) && !e.message.includes("API")) return send(res, e.status, { error: "សំណើមិនត្រឹមត្រូវទេ។" });
@@ -411,7 +433,7 @@ const server = http.createServer(async (req, res) => {
         const aspect = allowedAspects.has(b.aspect) ? b.aspect : "16:9";
         const full = style === "realistic"
           ? `${STYLE_TEXT[style]} Scene: ${prompt} Real human faces and natural proportions. No text, no letters, no watermark, no illustration, no cartoon.`
-          : `${STYLE_TEXT[style]} ${prompt} No text, no letters, no watermark.`;
+          : `${STYLE_TEXT[style]} Scene: ${prompt} Vivid lighting, rich depth, expressive characters. No text, no letters, no watermark.`;
         const img = await makeImage(full, aspect);
         return send(res, 200, { image: `data:${img.mime};base64,${img.b64}` });
       } catch (e) {
@@ -419,14 +441,16 @@ const server = http.createServer(async (req, res) => {
         const [status, error] = explain(e); return send(res, status, { error });
       }
     }
+
     if (req.method === "POST" && url.pathname === "/api/video/speech") {
       if (SPEECH_PROVIDER === "none") return send(res, 503, NO_KEY);
       if (limited(ip, "speech", SPEECH_MAX)) return send(res, 429, { error: "សំណើសំឡេងច្រើនពេក។ សូមរង់ចាំបន្តិច។" });
       try {
         const b = await readBody(req);
         const text = typeof b.text === "string" ? b.text.trim() : "";
+        const voice = typeof b.voice === "string" ? b.voice.trim() : DEFAULT_GEMINI_VOICE;
         if (!text || text.length > 800) return send(res, 400, { error: "សូមសរសេរអត្ថបទសម្រាប់អាន (មិនលើស ៨០០ តួអក្សរ)។" });
-        const a = await runWithFallback("speech", SPEECH_PROVIDER, SPEECH_FALLBACK, speechFns, text);
+        const a = await runWithFallback("speech", SPEECH_PROVIDER, SPEECH_FALLBACK, speechFns, text, voice);
         return send(res, 200, { audio: `data:${a.mime};base64,${a.b64}` });
       } catch (e) {
         if (e instanceof HttpError && e.status === 400 && e.message === "bad json") return send(res, 400, { error: "សំណើមិនត្រឹមត្រូវទេ។" });
@@ -442,26 +466,16 @@ const server = http.createServer(async (req, res) => {
   if (rel.endsWith("/")) rel += "index.html";
   const file = path.normalize(path.join(__dirname, "public", rel));
   if (!file.startsWith(path.join(__dirname, "public") + path.sep)) { res.writeHead(403); return res.end(); }
-  const serve = (f, err, data) => {
-    if (err) return false;
-    res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "X-Content-Type-Options": "nosniff" });
-    res.end(req.method === "HEAD" ? undefined : data);
-    return true;
-  };
   fs.readFile(file, (err, data) => {
-    if (serve(file, err, data)) return;
-    // If index.html was uploaded to the repo root instead of /public, serve it from there (only that one file, never server.js or .env).
-    if (rel === "/index.html") {
-      const rootIndex = path.join(__dirname, "index.html");
-      return fs.readFile(rootIndex, (err2, data2) => { if (!serve(rootIndex, err2, data2)) { res.writeHead(404); res.end("Not found"); } });
-    }
-    res.writeHead(404); res.end("Not found");
+    if (err) { res.writeHead(404); return res.end("Not found"); }
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "X-Content-Type-Options": "nosniff" });
+    res.end(req.method === "HEAD" ? undefined : data);
   });
 });
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`3D Video Studio Khmer running at http://localhost:${PORT}`);
   console.log(`Story plan: ${PLAN_PROVIDER}${PLAN_FALLBACK ? ` (backup: ${PLAN_FALLBACK})` : ""}   Pictures: ${IMAGE_PROVIDER}${IMAGE_FALLBACK ? ` (backup: ${IMAGE_FALLBACK})` : ""}`);
-  console.log(`Voice: ${SPEECH_PROVIDER}${SPEECH_FALLBACK ? ` (backup: ${SPEECH_FALLBACK})` : ""}`);
+  console.log(`Voice (Gemini TTS): ${SPEECH_PROVIDER}${SPEECH_FALLBACK ? ` (backup: ${SPEECH_FALLBACK})` : ""}`);
   console.log(`Health check: http://localhost:${PORT}/api/health`);
 });
