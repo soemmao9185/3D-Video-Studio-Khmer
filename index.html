@@ -33,7 +33,7 @@ label>*{color:var(--fg);font-size:14px;width:100%}
 .item{text-align:left;display:flex;justify-content:space-between;gap:8px}
 .item span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 .item[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-#stageBox{display:flex;justify-content:center;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#stageBox{display:flex;justify-content:center;background:#000;border-radius:10px;overflow:hidden}
 #view{max-width:100%;max-height:62vh;touch-action:none;cursor:grab;display:block}
 #bar{display:flex;gap:2px;height:10px}
 #bar i{background:var(--line);border-radius:2px;display:block}
@@ -49,9 +49,8 @@ label>*{color:var(--fg);font-size:14px;width:100%}
 #picThumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--panel2)}
 .chk{display:flex;align-items:center;gap:8px;color:var(--fg);font-size:14px}.chk>*{width:auto}
 progress{width:100%;accent-color:var(--accent);height:8px}
-#aiBox textarea{min-height:86px}#aiAdvanced{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#aiStatus{font-size:12px;color:var(--mute);min-height:1.5em}#aiBox .hint{font-size:12px;color:var(--mute);margin:0}
-@media(max-width:720px){#aiAdvanced{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){#aiAdvanced{grid-template-columns:1fr}}
+#aiBox textarea{min-height:86px}#aiAdvanced{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#aiStatus{font-size:12px;color:var(--mute);min-height:1.5em}#aiBox .hint{font-size:12px;color:var(--mute);margin:0}
+@media(max-width:560px){#aiAdvanced{grid-template-columns:1fr}}
 @media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.center{order:-1}#view{max-height:56vh}#sceneList{max-height:220px}}
 </style>
 <div class="wrap">
@@ -66,54 +65,42 @@ progress{width:100%;accent-color:var(--accent);height:8px}
 </header>
 <p id="msg" role="status"></p>
 <section class="box" id="aiBox" aria-labelledby="aiTitle">
-  <h2 id="aiTitle">AI VIDEO GENERATOR · បង្កើតវីដេអូ 3D និងសំឡេងនិយាយដោយ Gemini AI</h2>
+  <h2 id="aiTitle">AI VIDEO GENERATOR · បង្កើតវីដេអូពីរឿងជាភាសាខ្មែរ</h2>
   <label>សរសេររឿង ឬសន្ទនាដែលអ្នកចង់ឱ្យតួអង្គសម្ដែង
-    <textarea id="aiTopic" maxlength="6000" placeholder="ឧទាហរណ៍៖ ក្មេងៗមួយក្រុមកំពុងរត់លេងនៅសួនច្បារក្បែរប្រាសាទបុរាណ។ ក្មេងប្រុសម្នាក់និយាយថា តោះយើងទៅលេងទាំងអស់គ្នា!"></textarea>
+    <textarea id="aiTopic" maxlength="6000" placeholder="ឧទាហរណ៍៖ ក្មេងៗមួយក្រុមកំពុងរត់លេងនៅសួនច្បារ។ ក្មេងប្រុសម្នាក់និយាយថា តោះយើងទៅលេងទាំងអស់គ្នា!"></textarea>
   </label>
   <div id="aiAdvanced">
-    <label>រចនាបថរូបភាព<select id="aiStyle">
-      <option value="pixar" selected>3D Pixar (ស្រស់ស្អាត រស់រវើក)</option>
-      <option value="3d">3D Animation (ភាពយន្ត 3D)</option>
-      <option value="cartoon">3D Cartoon (គំនូរជីវចល 3D)</option>
-      <option value="realistic">ប្រាកដនិយម (ដូចរូបថតមនុស្សពិត)</option>
-    </select></label>
-    <label>សំឡេងអាន (Gemini AI)<select id="aiGeminiVoice">
-      <option value="Kore" selected>Kore (សំឡេងស្រី ទន់ភ្លន់)</option>
-      <option value="Aoede">Aoede (សំឡេងស្រី ពិរោះរស់រវើក)</option>
-      <option value="Leda">Leda (សំឡេងស្រី ក្មេងជាងវ័យ)</option>
-      <option value="Puck">Puck (សំឡេងប្រុស រស់រវើក)</option>
-      <option value="Charon">Charon (សំឡេងប្រុស ធ្ងន់និទានរឿង)</option>
-      <option value="Fenrir">Fenrir (សំឡេងប្រុស ម៉ឺងម៉ាត់)</option>
-    </select></label>
-    <label>ភាសាសំឡេង<select id="aiVoice"><option value="km">ខ្មែរ (Khmer)</option></select></label>
+    <label>រចនាបថ<select id="aiStyle"><option value="realistic" selected>ប្រាកដនិយម (ដូចរូបថតមនុស្សពិត)</option><option value="pixar">3D Pixar (រូបភាព AI មានចលនា)</option><option value="3d">3D Animation</option><option value="cartoon">3D Cartoon</option></select></label>
+    <label>ភាសាសំឡេង<select id="aiVoice"><option value="km">ខ្មែរ</option></select></label>
     <label>រយៈពេល<select id="aiDuration"><option value="60" selected>60 វិនាទី</option><option value="30">30 វិនាទី</option><option value="90">90 វិនាទី</option><option value="120">120 វិនាទី</option></select></label>
   </div>
   <div class="row">
     <label style="flex:1">ទម្រង់វីដេអូ<select id="aiAspect"><option value="16:9" selected>16:9 · YouTube</option><option value="9:16">9:16 · TikTok</option><option value="1:1">1:1 · Square</option></select></label>
     <label style="flex:1">គុណភាព<select id="aiQuality"><option value="720" selected>720p</option><option value="1080">1080p</option></select></label>
   </div>
-  <label class="chk"><input type="checkbox" id="aiImages" checked><span>បង្កើតរូបភាព 3D AI សម្រាប់ឈុតនីមួយៗ (មានចលនាកាមេរ៉ា និងពន្លឺរស់រវើក)</span></label>
-  <label class="chk"><input type="checkbox" id="aiVoiceOn" checked><span>បង្កើតសំឡេងអានខ្មែរដោយ Gemini AI សម្រាប់ឈុតនីមួយៗ</span></label>
+  <label class="chk"><input type="checkbox" id="aiImages" checked><span>បង្កើតរូបភាព AI សម្រាប់ឈុតនីមួយៗ (មានចលនាកាមេរ៉ា)</span></label>
+  <label class="chk"><input type="checkbox" id="aiVoiceOn" checked><span>បង្កើតសំឡេងអានខ្មែរសម្រាប់ឈុតនីមួយៗ (AI)</span></label>
   <div class="row"><label class="chk"><input type="checkbox" id="aiMusicOn" checked><span>ភ្លេងផ្ទៃក្រោយ</span></label>
-   <select id="aiMood"><option value="calm">ស្ងប់ស្ងាត់</option><option value="happy" selected>រីករាយ</option><option value="epic">ដូចភាពយន្ត</option></select>
+   <select id="aiMood"><option value="calm">ស្ងប់ស្ងាត់</option><option value="happy">រីករាយ</option><option value="epic">ដូចភាពយន្ត</option></select>
    <button id="aiMusicBtn" type="button">បង្កើតភ្លេងផ្ទៃក្រោយ</button></div>
   <progress id="aiProg" max="1" value="0" hidden></progress>
   <details>
-    <summary>ការតភ្ជាប់ AI Backend (ត្រូវការម៉ាស៊ីនមេ Gemini API)</summary>
+    <summary>ការតភ្ជាប់ AI Backend (ត្រូវការម៉ាស៊ីនមេ)</summary>
     <label>Backend URL
       <input id="aiEndpoint" type="url" placeholder="https://your-domain.com/api/video/plan" autocomplete="url">
     </label>
-    <p class="hint">កុំដាក់ Gemini API Key នៅទីនេះ ឬក្នុង HTML។ រក្សា GEMINI_API_KEY នៅលើ Backend Server (.env) ប៉ុណ្ណោះ។</p>
+    <p class="hint">កុំដាក់ OpenAI API Key នៅទីនេះ ឬក្នុង HTML។ រក្សា Key នៅលើ Backend Server ប៉ុណ្ណោះ។</p>
   </details>
   <div class="row">
-    <button id="aiBtn" class="primary">បង្កើតវីដេអូ & សំឡេង (Gemini AI)</button>
-    <button id="aiPreviewBtn" type="button">ប្រើគំរូ 3D សាកល្បង</button>
+    <button id="aiBtn" class="primary">បង្កើតផែនការឈុតឆាក</button>
+    <button id="aiPreviewBtn" type="button">ប្រើគំរូសាកល្បង</button>
     <button id="aiStop" type="button" hidden>ឈប់</button>
-    <button id="aiVoiceBtn" type="button">បង្កើតសំឡេង Gemini គ្រប់ឈុត</button>
+    <button id="aiVoiceBtn" type="button">បង្កើតសំឡេងសម្រាប់ឈុតទាំងអស់</button>
     <button id="addPics" type="button">បន្ថែមរូបភាពរបស់អ្នក (១ រូប = ១ ឈុត)</button>
     <input type="file" id="picsFile" accept="image/*" multiple hidden>
   </div>
-  <p id="aiStatus" role="status" aria-live="polite">ប្រព័ន្ធប្រើ Gemini API សម្រាប់បង្កើតសាច់រឿង រូបភាព 3D និងសំឡេងនិយាយខ្មែរ។</p>
+  <p id="aiStatus" role="status" aria-live="polite">ការបង្កើតដោយ AI ត្រូវការ Backend API។ គំរូសាកល្បងអាចប្រើបានដោយមិនចាំបាច់ភ្ជាប់ API។</p>
+  <p class="hint">ចំណាំ៖ ជំហាននេះបង្កើត Storyboard និងចលនាវត្ថុ 3D ក្នុងកម្មវិធី។ សំឡេងនិយាយ និង Lip Sync ពិតប្រាកដត្រូវការសេវា TTS/Animation នៅ Backend បន្ថែម។</p>
 </section>
 <div class="grid">
   <aside class="box">
@@ -138,7 +125,7 @@ progress{width:100%;accent-color:var(--accent);height:8px}
       <div class="row" id="trRow" hidden><button id="toEn">ខ្មែរ → English</button><button id="toKm">English → ខ្មែរ</button></div>
       <label class="file"><span data-t="voice"></span><input type="file" id="voiceFile" accept="audio/*"></label>
       <div class="row"><span id="voiceName"></span><button id="voiceDel" data-t="remove"></button></div>
-      <div class="row"><button id="voiceGen" type="button">បង្កើតសំឡេងឈុតនេះឡើងវិញ (Gemini AI)</button></div>
+      <div class="row"><button id="voiceGen" type="button">បង្កើតសំឡេងឈុតនេះឡើងវិញ (AI)</button></div>
     </div>
     <div class="pane" id="p-pic">
       <img id="picThumb" alt="" hidden>
@@ -183,8 +170,8 @@ progress{width:100%;accent-color:var(--accent);height:8px}
 "use strict";
 const $=id=>document.getElementById(id);
 const L={
-km:{khmer:"ខ្មែរ",new:"គម្រោងថ្មី",save:"រក្សាទុកគម្រោង",open:"បើកគម្រោង",export:"នាំចេញវីដេអូ",scenes:"ឈុត",add:"បន្ថែម",dup:"ចម្លង",del:"លុប",stop:"ឈប់",play:"ចាក់",pause:"ផ្អាក",dragHint:"អូសវត្ថុលើអេក្រង់ ដើម្បីប្ដូរទីតាំង",tText:"អក្សរ",tObj:"វត្ថុ 3D",tSet:"ការកំណត់",titleKm:"ចំណងជើង (ខ្មែរ)",titleEn:"ចំណងជើង (English)",subKm:"អក្សររត់ក្រោម (ខ្មែរ)",subEn:"អក្សររត់ក្រោម (English)",voice:"សំឡេងអានសម្រាប់ឈុតនេះ (ឯកសារ MP3/WAV)",remove:"ដកចេញ",addImg:"បន្ថែមរូបភាពរបស់អ្នក",color:"ពណ៌",anim:"ចលនា",size:"ទំហំ",posX:"ឆ្វេង / ស្ដាំ",posY:"ក្រោម / លើ",posZ:"ឆ្ងាយ / ជិត",rot:"បង្វិល",delObj:"លុបវត្ថុនេះ",dur:"រយៈពេលឈុត (វិនាទី)",bgTop:"ផ្ទៃខាងលើ",bgBot:"ផ្ទៃខាងក្រោម",cam:"ចលនាកាមេរ៉ា",floor:"កម្រាលដី",on:"បង្ហាញ",off:"លាក់",whole:"វីដេអូទាំងមូល",aspect:"ទម្រង់អេក្រង់",vlang:"ភាសាក្នុងវីដេអូ",both:"ខ្មែរ និង English",onlyKm:"ខ្មែរតែប៉ុណ្ណោះ",onlyEn:"English តែប៉ុណ្ណោះ",quality:"គុណភាពនាំចេញ",music:"តន្ត្រីផ្ទៃក្រោយ",vol:"កម្រិតសំឡេងតន្ត្រី",aiHead:"បង្កើតវីដេអូពីប្រធានបទ (AI)",aiPh:"ឧទាហរណ៍៖ ណែនាំប្រាសាទអង្គរវត្ត",aiMake:"បង្កើតឈុត",aiWait:"AI កំពុងសរសេរ…",aiDone:"បានបង្កើតឈុតថ្មី។ សូមពិនិត្យអក្សរមុននាំចេញ។",aiFail:"AI មិនអាចធ្វើបានទេ។ សូមសាកម្ដងទៀត។",replace:"ជំនួសឈុតទាំងអស់មែនទេ? ចុចម្ដងទៀតដើម្បីបញ្ជាក់។",needText:"សូមសរសេរអក្សរជាមុនសិន។",saved:"បានរក្សាទុកឯកសារ។",saveFail:"មិនអាចរក្សាទុកឯកសារបានទេ។",badFile:"ឯកសារនេះប្រើមិនបានទេ។",rec:"កំពុងថតវីដេអូ… សូមទុកផ្ទាំងនេះឲ្យនៅបើក",recStop:"បោះបង់",ready:"វីដេអូរួចរាល់។ ចុច «ទាញយកវីដេអូ»។",dl:"ទាញយកវីដេអូ",hidden:"ការថតត្រូវបានបោះបង់ ព្រោះផ្ទាំងត្រូវបានលាក់។ សូមសាកម្ដងទៀត។",noRec:"កម្មវិធីរុករកនេះថតវីដេអូមិនបានទេ។ សូមប្រើ Chrome ឬ Edge ថ្មី។",noGl:"ឧបករណ៍នេះមិនគាំទ្រ 3D (WebGL) ទេ។",none:"គ្មាន",spin:"វិល",float:"អណ្ដែត",bounce:"លោត",orbit:"ធ្វើដំណើរជុំវិញ",pulse:"រីក-រួម",still:"នៅស្ងៀម",zoom:"ពង្រីកចូល",pan:"រំកិលចំហៀង",circle:"វិលជុំវិញ",box:"ប្រអប់",sphere:"បាល់",torus:"រង្វង់",cylinder:"ស៊ីឡាំង",cone:"កោណ",pyramid:"ពីរ៉ាមីត",gem:"ត្បូង",star:"ផ្កាយ",temple:"ប្រាសាទ",tree:"ដើមឈើ",house:"ផ្ទះ",person:"មនុស្ស",image:"រូបភាព",tPic:"រូបភាព",picPrompt:"ពិពណ៌នារូបភាព 3D សម្រាប់ឈុតនេះ (English ល្អជាង)",picGen:"បង្កើតរូបភាព 3D ដោយ Gemini",picUp:"ឬបញ្ចូលរូបភាពរបស់អ្នក",picDel:"ដករូបភាពចេញ",motion:"ចលនារូបភាព",m_auto:"ស្វ័យប្រវត្តិ",m_zin:"ពង្រីកចូល",m_zout:"ពង្រីកចេញ",m_left:"រំកិលទៅឆ្វេង",m_right:"រំកិលទៅស្ដាំ",m_up:"ផ្អៀងចុះក្រោម",picBusy:"កំពុងបង្កើតរូបភាព 3D",picsFail:"បង្កើតរូបភាពមិនបានទេ៖",picsDone:"រួចរាល់៖ បានបង្កើតរូបភាព 3D និងចលនាកាមេរ៉ា។ សូមចុច «ចាក់» ដើម្បីមើល។",cancelled:"បានបញ្ឈប់។",noPrompt:"សូមសរសេរការពិពណ៌នារូបភាពជាមុនសិន។",picsAdded:"បានបន្ថែមរូបភាព"},
-en:{khmer:"Khmer",new:"New project",save:"Save project",open:"Open project",export:"Export video",scenes:"Scenes",add:"Add",dup:"Copy",del:"Delete",stop:"Stop",play:"Play",pause:"Pause",dragHint:"Drag an object on the screen to move it",tText:"Text",tObj:"3D objects",tSet:"Settings",titleKm:"Title (Khmer)",titleEn:"Title (English)",subKm:"Caption (Khmer)",subEn:"Caption (English)",voice:"Voice-over for this scene (MP3/WAV file)",remove:"Remove",addImg:"Add your own picture",color:"Color",anim:"Motion",size:"Size",posX:"Left / right",posY:"Down / up",posZ:"Far / near",rot:"Rotate",delObj:"Delete this object",dur:"Scene length (seconds)",bgTop:"Sky top",bgBot:"Sky bottom",cam:"Camera motion",floor:"Ground",on:"Show",off:"Hide",whole:"Whole video",aspect:"Screen shape",vlang:"Language in the video",both:"Khmer and English",onlyKm:"Khmer only",onlyEn:"English only",quality:"Export quality",music:"Background music",vol:"Music volume",aiHead:"Make a video from a topic (AI)",aiPh:"Example: Introducing Angkor Wat",aiMake:"Make scenes",aiWait:"AI is writing…",aiDone:"New scenes are ready. Check the text before exporting.",aiFail:"AI could not do that. Please try again.",replace:"Replace all scenes? Press again to confirm.",needText:"Write some text first.",saved:"File saved.",saveFail:"The file could not be saved.",badFile:"This file cannot be used.",rec:"Recording… keep this tab open",recStop:"Cancel",ready:"Your video is ready. Press “Download video”.",dl:"Download video",hidden:"Recording was cancelled because the tab was hidden. Please try again.",noRec:"This browser cannot record video. Use a recent Chrome or Edge.",noGl:"This device does not support 3D (WebGL).",none:"None",spin:"Spin",float:"Float",bounce:"Bounce",orbit:"Orbit",pulse:"Pulse",still:"Still",zoom:"Zoom in",pan:"Pan",circle:"Circle around",box:"Box",sphere:"Ball",torus:"Ring",cylinder:"Cylinder",cone:"Cone",pyramid:"Pyramid",gem:"Gem",star:"Star",temple:"Temple",tree:"Tree",house:"House",person:"Person",image:"Picture",tPic:"Picture",picPrompt:"3D Picture description for this scene",picGen:"Make 3D picture with Gemini",picUp:"Or upload your own picture",picDel:"Remove picture",motion:"Picture motion",m_auto:"Automatic",m_zin:"Zoom in",m_zout:"Zoom out",m_left:"Pan left",m_right:"Pan right",m_up:"Tilt down",picBusy:"Making 3D picture",picsFail:"Could not make pictures:",picsDone:"Done: 3D pictures and camera motion are ready. Press Play.",cancelled:"Stopped.",noPrompt:"Write a picture description first.",picsAdded:"Pictures added"}};
+km:{khmer:"ខ្មែរ",new:"គម្រោងថ្មី",save:"រក្សាទុកគម្រោង",open:"បើកគម្រោង",export:"នាំចេញវីដេអូ",scenes:"ឈុត",add:"បន្ថែម",dup:"ចម្លង",del:"លុប",stop:"ឈប់",play:"ចាក់",pause:"ផ្អាក",dragHint:"អូសវត្ថុលើអេក្រង់ ដើម្បីប្ដូរទីតាំង",tText:"អក្សរ",tObj:"វត្ថុ 3D",tSet:"ការកំណត់",titleKm:"ចំណងជើង (ខ្មែរ)",titleEn:"ចំណងជើង (English)",subKm:"អក្សររត់ក្រោម (ខ្មែរ)",subEn:"អក្សររត់ក្រោម (English)",voice:"សំឡេងអានសម្រាប់ឈុតនេះ (ឯកសារ MP3/WAV)",remove:"ដកចេញ",addImg:"បន្ថែមរូបភាពរបស់អ្នក",color:"ពណ៌",anim:"ចលនា",size:"ទំហំ",posX:"ឆ្វេង / ស្ដាំ",posY:"ក្រោម / លើ",posZ:"ឆ្ងាយ / ជិត",rot:"បង្វិល",delObj:"លុបវត្ថុនេះ",dur:"រយៈពេលឈុត (វិនាទី)",bgTop:"ផ្ទៃខាងលើ",bgBot:"ផ្ទៃខាងក្រោម",cam:"ចលនាកាមេរ៉ា",floor:"កម្រាលដី",on:"បង្ហាញ",off:"លាក់",whole:"វីដេអូទាំងមូល",aspect:"ទម្រង់អេក្រង់",vlang:"ភាសាក្នុងវីដេអូ",both:"ខ្មែរ និង English",onlyKm:"ខ្មែរតែប៉ុណ្ណោះ",onlyEn:"English តែប៉ុណ្ណោះ",quality:"គុណភាពនាំចេញ",music:"តន្ត្រីផ្ទៃក្រោយ",vol:"កម្រិតសំឡេងតន្ត្រី",aiHead:"បង្កើតវីដេអូពីប្រធានបទ (AI)",aiPh:"ឧទាហរណ៍៖ ណែនាំប្រាសាទអង្គរវត្ត",aiMake:"បង្កើតឈុត",aiWait:"AI កំពុងសរសេរ…",aiDone:"បានបង្កើតឈុតថ្មី។ សូមពិនិត្យអក្សរមុននាំចេញ។",aiFail:"AI មិនអាចធ្វើបានទេ។ សូមសាកម្ដងទៀត។",replace:"ជំនួសឈុតទាំងអស់មែនទេ? ចុចម្ដងទៀតដើម្បីបញ្ជាក់។",needText:"សូមសរសេរអក្សរជាមុនសិន។",saved:"បានរក្សាទុកឯកសារ។",saveFail:"មិនអាចរក្សាទុកឯកសារបានទេ។",badFile:"ឯកសារនេះប្រើមិនបានទេ។",rec:"កំពុងថតវីដេអូ… សូមទុកផ្ទាំងនេះឲ្យនៅបើក",recStop:"បោះបង់",ready:"វីដេអូរួចរាល់។ ចុច «ទាញយកវីដេអូ»។",dl:"ទាញយកវីដេអូ",hidden:"ការថតត្រូវបានបោះបង់ ព្រោះផ្ទាំងត្រូវបានលាក់។ សូមសាកម្ដងទៀត។",noRec:"កម្មវិធីរុករកនេះថតវីដេអូមិនបានទេ។ សូមប្រើ Chrome ឬ Edge ថ្មី។",noGl:"ឧបករណ៍នេះមិនគាំទ្រ 3D (WebGL) ទេ។",none:"គ្មាន",spin:"វិល",float:"អណ្ដែត",bounce:"លោត",orbit:"ធ្វើដំណើរជុំវិញ",pulse:"រីក-រួម",still:"នៅស្ងៀម",zoom:"ពង្រីកចូល",pan:"រំកិលចំហៀង",circle:"វិលជុំវិញ",box:"ប្រអប់",sphere:"បាល់",torus:"រង្វង់",cylinder:"ស៊ីឡាំង",cone:"កោណ",pyramid:"ពីរ៉ាមីត",gem:"ត្បូង",star:"ផ្កាយ",temple:"ប្រាសាទ",tree:"ដើមឈើ",house:"ផ្ទះ",person:"មនុស្ស",image:"រូបភាព",tPic:"រូបភាព",picPrompt:"ពិពណ៌នារូបភាពសម្រាប់ឈុតនេះ (English ល្អជាង)",picGen:"បង្កើតរូបភាពដោយ AI",picUp:"ឬបញ្ចូលរូបភាពរបស់អ្នក",picDel:"ដករូបភាពចេញ",motion:"ចលនារូបភាព",m_auto:"ស្វ័យប្រវត្តិ",m_zin:"ពង្រីកចូល",m_zout:"ពង្រីកចេញ",m_left:"រំកិលទៅឆ្វេង",m_right:"រំកិលទៅស្ដាំ",m_up:"ផ្អៀងចុះក្រោម",picBusy:"កំពុងបង្កើតរូបភាព",picsFail:"បង្កើតរូបភាពមិនបានទេ៖",picsDone:"រួចរាល់៖ បានបង្កើតរូបភាព និងចលនាកាមេរ៉ា។ សូមចុច «ចាក់» ដើម្បីមើល។",cancelled:"បានបញ្ឈប់។",noPrompt:"សូមសរសេរការពិពណ៌នារូបភាពជាមុនសិន។",picsAdded:"បានបន្ថែមរូបភាព"},
+en:{khmer:"Khmer",new:"New project",save:"Save project",open:"Open project",export:"Export video",scenes:"Scenes",add:"Add",dup:"Copy",del:"Delete",stop:"Stop",play:"Play",pause:"Pause",dragHint:"Drag an object on the screen to move it",tText:"Text",tObj:"3D objects",tSet:"Settings",titleKm:"Title (Khmer)",titleEn:"Title (English)",subKm:"Caption (Khmer)",subEn:"Caption (English)",voice:"Voice-over for this scene (MP3/WAV file)",remove:"Remove",addImg:"Add your own picture",color:"Color",anim:"Motion",size:"Size",posX:"Left / right",posY:"Down / up",posZ:"Far / near",rot:"Rotate",delObj:"Delete this object",dur:"Scene length (seconds)",bgTop:"Sky top",bgBot:"Sky bottom",cam:"Camera motion",floor:"Ground",on:"Show",off:"Hide",whole:"Whole video",aspect:"Screen shape",vlang:"Language in the video",both:"Khmer and English",onlyKm:"Khmer only",onlyEn:"English only",quality:"Export quality",music:"Background music",vol:"Music volume",aiHead:"Make a video from a topic (AI)",aiPh:"Example: Introducing Angkor Wat",aiMake:"Make scenes",aiWait:"AI is writing…",aiDone:"New scenes are ready. Check the text before exporting.",aiFail:"AI could not do that. Please try again.",replace:"Replace all scenes? Press again to confirm.",needText:"Write some text first.",saved:"File saved.",saveFail:"The file could not be saved.",badFile:"This file cannot be used.",rec:"Recording… keep this tab open",recStop:"Cancel",ready:"Your video is ready. Press “Download video”.",dl:"Download video",hidden:"Recording was cancelled because the tab was hidden. Please try again.",noRec:"This browser cannot record video. Use a recent Chrome or Edge.",noGl:"This device does not support 3D (WebGL).",none:"None",spin:"Spin",float:"Float",bounce:"Bounce",orbit:"Orbit",pulse:"Pulse",still:"Still",zoom:"Zoom in",pan:"Pan",circle:"Circle around",box:"Box",sphere:"Ball",torus:"Ring",cylinder:"Cylinder",cone:"Cone",pyramid:"Pyramid",gem:"Gem",star:"Star",temple:"Temple",tree:"Tree",house:"House",person:"Person",image:"Picture",tPic:"Picture",picPrompt:"Picture description for this scene",picGen:"Make picture with AI",picUp:"Or upload your own picture",picDel:"Remove picture",motion:"Picture motion",m_auto:"Automatic",m_zin:"Zoom in",m_zout:"Zoom out",m_left:"Pan left",m_right:"Pan right",m_up:"Tilt down",picBusy:"Making picture",picsFail:"Could not make pictures:",picsDone:"Done: pictures and camera motion are ready. Press Play.",cancelled:"Stopped.",noPrompt:"Write a picture description first.",picsAdded:"Pictures added"}};
 const TYPES=["temple","person","house","tree","box","sphere","torus","cylinder","cone","pyramid","gem","star"];
 const ANIMS=["none","spin","float","bounce","orbit","pulse"],CAMS=["still","zoom","pan","circle"],MOTIONS=["auto","zin","zout","left","right","up"];
 let ui="km";try{ui=localStorage.getItem("ui")||"km"}catch(e){}
@@ -193,10 +180,10 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 
 /* ---------- project ---------- */
 const obj=(type,o={})=>Object.assign({id:uid(),type,color:"#f2b544",x:0,y:0,z:0,s:1,rot:0,anim:"none"},o);
-const scene=(o={})=>Object.assign({id:uid(),dur:5,bg1:"#162447",bg2:"#e43f5a",floor:true,cam:"zoom",titleKm:"",titleEn:"",subKm:"",subEn:"",voice:null,bgImg:null,motion:"auto",prompt:"",objects:[]},o);
-function sample0(){return{v:1,aspect:"16:9",vlang:"both",quality:"720",music:null,vol:.35,scenes:[
- scene({bg1:"#141e30",bg2:"#f2a65a",titleKm:"សូមស្វាគមន៍",titleEn:"Welcome",subKm:"នេះជាវីដេអូ 3D គំរូដ៏ស្រស់ស្អាត។ អ្នកអាចកែប្រែបានទាំងអស់។",subEn:"This is a vibrant sample 3D video. You can change everything.",objects:[obj("temple",{color:"#d99b52",s:1.4}),obj("tree",{color:"#2d936c",x:-3.3,z:-.5,s:1.15}),obj("tree",{color:"#3fa34d",x:3.3,z:-.5,s:1.15}),obj("person",{color:"#3b82f6",x:-1.5,z:1.3,s:.9,anim:"bounce"}),obj("person",{color:"#ec4899",x:1.5,z:1.3,s:.9,anim:"float"})]}),
- scene({bg1:"#0f172a",bg2:"#6d28d9",cam:"circle",titleKm:"បង្កើតងាយស្រួល",titleEn:"Easy to create",subKm:"បន្ថែមតួអង្គ វត្ថុ 3D និងសំឡេង Gemini រួចនាំចេញ។",subEn:"Add 3D characters, objects and Gemini voice, then export.",objects:[obj("star",{y:.8,s:1.35,anim:"spin"}),obj("gem",{color:"#38bdf8",x:-2.3,y:.2,anim:"float"}),obj("torus",{color:"#f43f5e",x:2.3,y:.6,anim:"spin"})]})]}}
+const scene=(o={})=>Object.assign({id:uid(),dur:5,bg1:"#1d2b64",bg2:"#f0a36b",floor:true,cam:"zoom",titleKm:"",titleEn:"",subKm:"",subEn:"",voice:null,bgImg:null,motion:"auto",prompt:"",objects:[]},o);
+function sample0(){return{v:1,aspect:"16:9",vlang:"both",quality:"720",music:null,vol:.4,scenes:[
+ scene({titleKm:"សូមស្វាគមន៍",titleEn:"Welcome",subKm:"នេះជាវីដេអូ 3D គំរូ។ អ្នកអាចកែប្រែបានទាំងអស់។",subEn:"This is a sample 3D video. You can change everything.",objects:[obj("temple",{color:"#c9925a",s:1.4}),obj("tree",{color:"#3f9b5a",x:-3.4,s:1.1}),obj("tree",{color:"#3f9b5a",x:3.4,s:1.1})]}),
+ scene({bg1:"#0b0f2a",bg2:"#4b2a7b",cam:"circle",titleKm:"បង្កើតងាយស្រួល",titleEn:"Easy to create",subKm:"បន្ថែមវត្ថុ អក្សរ សំឡេង រួចនាំចេញ។",subEn:"Add objects, text and sound, then export.",objects:[obj("star",{y:.7,s:1.3,anim:"spin"}),obj("sphere",{color:"#4cc3d9",x:-2.4,anim:"bounce"}),obj("torus",{color:"#ef6f8e",x:2.4,y:.5,anim:"spin"})]})]}}
 let P=sample0(),M={},si=0,oi=0;
 const S=()=>P.scenes[si];
 const O=()=>S().objects[oi];
@@ -219,12 +206,12 @@ async function loadMedia(id){const m=M[id];if(!m)return;
 const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 async function addMedia(file,kind){let url=await readURL(file);
  if(kind==="image"){const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=url});
-  const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,im.width*k|0);c.height=Math.max(1,im.height*k|0);c.getContext("2d").drawImage(im,0,0,c.width,c.height);url=c.toDataURL("image/png")}
+  const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,im.width*k|0);c.height=Math.max(1,im.height*k|0);c.getContext("2d").drawImage(im,0,0,c.width,c.height);url=c.toDataURL("image/png")}
  const id=uid();M[id]={kind,name:file.name,url};await loadMedia(id);
  if(kind==="audio"&&!bufs[id]){delete M[id];throw new Error("audio")}
  dbPut("m:"+id,M[id]);return id}
 
-/* ---------- 3D engine (Enhanced PBR-style Lighting, Rim Light, Soft Shadows & Articulated Animation) ---------- */
+/* ---------- 3D engine ---------- */
 const glc=document.createElement("canvas");
 const gl=glc.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true});
 function sub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
@@ -234,126 +221,47 @@ function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r
 const I=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function T(x,y,z){const m=I();m[12]=x;m[13]=y;m[14]=z;return m}
 function Sc(x,y,z){const m=I();m[0]=x;m[5]=y;m[10]=z;return m}
-function Rx(a){const m=I(),c=Math.cos(a),s=Math.sin(a);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m}
 function Ry(a){const m=I(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m}
-function Rz(a){const m=I(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m}
 function persp(fov,asp,n,f){const g=1/Math.tan(fov/2),m=new Float32Array(16);m[0]=g/asp;m[5]=g;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m}
 function look(e,c){const z=norm(sub(e,c)),x=norm(cross([0,1,0],z)),y=cross(z,x),d=(a)=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);
  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1])}
-
-function lathe(profile,seg,smooth=false){const v=[];const P_=(p,a)=>[Math.cos(a)*p[0],p[1],Math.sin(a)*p[0]];
+/* surface of revolution: profile = [[radius,height],...]; flat shading */
+function lathe(profile,seg){const v=[];const P_=(p,a)=>[Math.cos(a)*p[0],p[1],Math.sin(a)*p[0]];
  for(let i=0;i<profile.length-1;i++)for(let j=0;j<seg;j++){const a=j/seg*Math.PI*2+Math.PI/4,b=(j+1)/seg*Math.PI*2+Math.PI/4;
-  const q=[P_(profile[i],a),P_(profile[i+1],a),P_(profile[i+1],b),P_(profile[i],b)];
-  if(smooth){
-    const n0=norm([q[0][0],(profile[i][0]-profile[i+1][0])*.5,q[0][2]]),n1=norm([q[1][0],(profile[i][0]-profile[i+1][0])*.5,q[1][2]]),
-          n2=norm([q[2][0],(profile[i][0]-profile[i+1][0])*.5,q[2][2]]),n3=norm([q[3][0],(profile[i][0]-profile[i+1][0])*.5,q[3][2]]);
-    v.push(...q[0],...n0,0,0,...q[1],...n1,0,0,...q[2],...n2,0,0);
-    v.push(...q[0],...n0,0,0,...q[2],...n2,0,0,...q[3],...n3,0,0);
-  }else{tri(v,q[0],q[1],q[2]);tri(v,q[0],q[2],q[3])}}return v}
+  const q=[P_(profile[i],a),P_(profile[i+1],a),P_(profile[i+1],b),P_(profile[i],b)];tri(v,q[0],q[1],q[2]);tri(v,q[0],q[2],q[3])}return v}
 function tri(v,a,b,c){const n=cross(sub(b,a),sub(c,a));if(Math.hypot(...n)<1e-7)return;const u=norm(n);for(const p of[a,b,c])v.push(...p,...u,0,0)}
 function starGeo(){const v=[],pts=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,r=i%2?.42:1;pts.push([Math.cos(a)*r,Math.sin(a)*r+1])}
- for(let i=0;i<10;i++){const a=pts[i],b=pts[(i+1)%10];tri(v,[0,1,.32],[a[0],a[1],.1],[b[0],b[1],.1]);tri(v,[0,1,-.32],[b[0],b[1],-.1],[a[0],a[1],-.1]);
+ for(let i=0;i<10;i++){const a=pts[i],b=pts[(i+1)%10];tri(v,[0,1,.28],[a[0],a[1],.1],[b[0],b[1],.1]);tri(v,[0,1,-.28],[b[0],b[1],-.1],[a[0],a[1],-.1]);
   tri(v,[a[0],a[1],.1],[a[0],a[1],-.1],[b[0],b[1],-.1]);tri(v,[a[0],a[1],.1],[b[0],b[1],-.1],[b[0],b[1],.1])}return v}
 const circ=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
 const G={
  box:lathe([[0,0],[1,0],[1,1.4],[0,1.4]],4),
- sphere:lathe(circ(18,k=>[Math.sin(k*Math.PI)*.85,.85-Math.cos(k*Math.PI)*.85]),32,true),
- torus:lathe(circ(18,k=>[.8-Math.cos(k*Math.PI*2)*.28,.8+Math.sin(k*Math.PI*2)*.28]),36,true),
- cylinder:lathe([[0,0],[.7,0],[.7,1.5],[0,1.5]],32,true),
- cone:lathe([[0,0],[.85,0],[0,1.7]],32,true),
+ sphere:lathe(circ(14,k=>[Math.sin(k*Math.PI)*.85,.85-Math.cos(k*Math.PI)*.85]),24),
+ torus:lathe(circ(14,k=>[.8-Math.cos(k*Math.PI*2)*.28,.8+Math.sin(k*Math.PI*2)*.28]),32),
+ cylinder:lathe([[0,0],[.7,0],[.7,1.5],[0,1.5]],28),
+ cone:lathe([[0,0],[.85,0],[0,1.7]],28),
  pyramid:lathe([[0,0],[1.2,0],[0,1.4]],4),
- gem:lathe([[0,0],[.9,1],[0,2]],8),
+ gem:lathe([[0,0],[.9,1],[0,2]],6),
  star:starGeo()};
-
-/* គំរូ 3D លម្អិតជាងមុន (ប្រាសាទខ្មែរ, ដើមឈើមានផ្លែ/ស្រទាប់, ផ្ទះ, តួអង្គមនុស្សមានភ្នែក-សក់-ដៃជើងមានចលនា) */
-const tower=(x,z,s,y)=>[
-  ["box",null,x,y,z,.44*s,.48*s,.44*s],
-  ["box","#f6d365",x,y+.65*s,z,.35*s,.35*s,.35*s],
-  ["cone",null,x,y+1.1*s,z,.4*s,.75*s,.4*s],
-  ["sphere","#ffd700",x,y+2.28*s,z,.09*s,.18*s,.09*s]
-];
+/* composite models: [shape, color or null for the object's color, x,y,z, sx,sy,sz] */
+const tower=(x,z,s,y)=>[["box",null,x,y,z,.42*s,.5*s,.42*s],["box",null,x,y+.7*s,z,.32*s,.35*s,.32*s],["cone",null,x,y+1.15*s,z,.38*s,.65*s,.38*s],["sphere",null,x,y+2.15*s,z,.07*s,.14*s,.07*s]];
 const MODELS={
- temple:[
-   ["box","#8d6e63",0,0,0,2.4,.16,1.5],
-   ["box",null,0,.22,0,2.0,.2,1.25],
-   ["box","#e6ccb2",0,.48,0,1.6,.18,1.05],
-   ...tower(0,0,1.08,.72),
-   ...tower(-1.02,.25,.66,.72),
-   ...tower(1.02,.25,.66,.72),
-   ["box","#4a2c11",0,.72,.78,.2,.34,.05]
- ],
- tree:[
-   ["cylinder","#6d4c41",0,0,0,.24,.6,.24],
-   ["sphere",null,0,.95,0,.95,.75,.95,"sway"],
-   ["sphere","#52b788",-.45,.82,.25,.55,.5,.55,"sway"],
-   ["sphere","#40916c",.45,.85,-.2,.58,.52,.58,"sway"],
-   ["sphere","#74c69d",0,1.55,0,.68,.6,.68,"sway"]
- ],
- house:[
-   ["box","#fff3e0",0,0,0,1.05,.82,1.05],
-   ["pyramid",null,0,1.14,0,1.15,.72,1.15],
-   ["box","#5d4037",0,0,.76,.22,.48,.04],
-   ["box","#bae6fd",-.55,.42,.75,.22,.22,.03],
-   ["box","#bae6fd",.55,.42,.75,.22,.22,.03]
- ],
- person:[
-   ["cylinder","#1e293b",-.21,0,0,.2,.48,.2,"legL"],
-   ["cylinder","#1e293b",.21,0,0,.2,.48,.2,"legR"],
-   ["cylinder",null,0,.68,0,.52,.58,.44,"body"],
-   ["sphere","#f1c27d",0,1.52,0,.44,.46,.44,"head"],
-   ["sphere","#1e1b18",0,1.64,-.05,.46,.38,.46,"head"],
-   ["sphere","#111827",-.14,1.88,.34,.065,.065,.065,"head"],
-   ["sphere","#111827",.14,1.88,.34,.065,.065,.065,"head"],
-   ["cylinder",null,-.54,.76,0,.15,.44,.15,"armL"],
-   ["cylinder",null,.54,.76,0,.15,.44,.15,"armR"]
- ]
-};
-
-let pg,loc,VP=I(),camDist=10,camEye=[0,3,10];const vbo={},tex={};
+ temple:[["box",null,0,0,0,2.2,.18,1.3],["box",null,0,.25,0,1.75,.2,1],...tower(0,0,1,.5),...tower(-.95,.3,.62,.5),...tower(.95,.3,.62,.5),["box","#3a2616",0,.5,.72,.17,.3,.04]],
+ tree:[["cylinder","#7a5230",0,0,0,.25,.55,.25],["cone",null,0,.55,0,1,.75,1],["cone",null,0,1.15,0,.75,.7,.75]],
+ house:[["box","#f1e3c6",0,0,0,1,.8,1],["pyramid",null,0,1.1,0,1.05,.65,1.05],["box","#6b4226",0,0,.72,.2,.45,.03]],
+ person:[["cylinder","#2f3552",-.2,0,0,.22,.5,.22],["cylinder","#2f3552",.2,0,0,.22,.5,.22],["cylinder",null,0,.72,0,.55,.6,.5],["sphere","#d9a273",0,1.62,0,.42,.45,.42],["cylinder",null,-.55,.8,0,.16,.45,.16],["cylinder",null,.55,.8,0,.16,.45,.16]]};
+let pg,loc,VP=I(),camDist=10;const vbo={},tex={};
 function initGl(){if(!gl)return;
  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s};
  pg=gl.createProgram();
- gl.attachShader(pg,sh(gl.VERTEX_SHADER,`
-  attribute vec3 p,n;attribute vec2 uv;
-  uniform mat4 vp,m;
-  varying vec3 N,W;varying vec2 U;
-  void main(){
-    vec4 wp=m*vec4(p,1.);
-    W=wp.xyz;
-    N=mat3(m)*n;
-    U=uv;
-    gl_Position=vp*wp;
-  }`));
- gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,`
-  precision mediump float;
-  uniform vec4 c;uniform int mode;uniform sampler2D tx;uniform vec3 eye;
-  varying vec3 N,W;varying vec2 U;
-  void main(){
-    if(mode==2){vec4 q=texture2D(tx,U);gl_FragColor=vec4(q.rgb*q.a,q.a)*c.a;return;}
-    if(mode==1){
-      float r=length(U-vec2(.5));
-      float soft=smoothstep(.5,.08,r);
-      gl_FragColor=vec4(c.rgb*c.a*soft,c.a*soft);
-      return;
-    }
-    vec3 n=normalize(N);
-    vec3 v=normalize(eye-W);
-    vec3 l1=normalize(vec3(.55,.85,.65));
-    vec3 l2=normalize(vec3(-.7,.35,-.4));
-    float diff=max(dot(n,l1),0.);
-    float fill=max(dot(n,l2),0.);
-    vec3 h=normalize(l1+v);
-    float spec=pow(max(dot(n,h),0.),24.)*.35;
-    float rim=pow(1.-max(dot(n,v),0.),3.)*.32;
-    vec3 col=c.rgb*(.46+.58*diff+.22*fill)+vec3(1.,.96,.88)*spec+vec3(.75,.88,1.)*rim;
-    gl_FragColor=vec4(col,1.);
-  }`));
+ gl.attachShader(pg,sh(gl.VERTEX_SHADER,"attribute vec3 p,n;attribute vec2 uv;uniform mat4 vp,m;varying vec3 N;varying vec2 U;void main(){N=mat3(m)*n;U=uv;gl_Position=vp*m*vec4(p,1.);}"));
+ gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,"precision mediump float;uniform vec4 c;uniform int mode;uniform sampler2D tx;varying vec3 N;varying vec2 U;void main(){if(mode==2){vec4 q=texture2D(tx,U);gl_FragColor=vec4(q.rgb*q.a,q.a)*c.a;return;}if(mode==1){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}vec3 n=normalize(N);float d=max(dot(n,normalize(vec3(.5,.8,.6))),0.);float f=max(dot(n,normalize(vec3(-.7,.2,.3))),0.);gl_FragColor=vec4(c.rgb*(.42+.62*d+.18*f),1.);}"));
  gl.linkProgram(pg);gl.useProgram(pg);
  loc={p:gl.getAttribLocation(pg,"p"),n:gl.getAttribLocation(pg,"n"),uv:gl.getAttribLocation(pg,"uv")};
- for(const k of["vp","m","c","mode","eye"])loc[k]=gl.getUniformLocation(pg,k);
+ for(const k of["vp","m","c","mode"])loc[k]=gl.getUniformLocation(pg,k);
  for(const k in G)vbo[k]=buf(G[k]);
  const q=[];for(const[x,y]of[[-1,0],[1,0],[1,2],[-1,0],[1,2],[-1,2]])q.push(x,y,0,0,0,1,(x+1)/2,1-y/2);vbo.quad=buf(q);
- vbo.disc=buf(lathe([[1,0],[0,0]],48));
+ vbo.disc=buf(lathe([[1,0],[0,0]],40));
 }
 function buf(v){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{b,n:v.length/8}}
 function draw(shape,m,color,mode=0,alpha=1){const g=vbo[shape];gl.bindBuffer(gl.ARRAY_BUFFER,g.b);
@@ -362,52 +270,30 @@ function draw(shape,m,color,mode=0,alpha=1){const g=vbo[shape];gl.bindBuffer(gl.
 function texture(id){if(tex[id])return tex[id];const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,imgs[id]);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return tex[id]=x}
-function animated(o,tm){let{x,y,z,s}=o,r=o.rot*Math.PI/180,tilt=0;
- if(o.anim==="spin")r+=tm*1.5;
- if(o.anim==="float"){y+=Math.sin(tm*2.4)*.24+.24;tilt=Math.sin(tm*1.8)*.05}
- if(o.anim==="bounce"){const b=Math.abs(Math.sin(tm*3.4));y+=b*.75;s*=1+.04*Math.cos(tm*6.8)}
+function animated(o,tm){let{x,y,z,s}=o,r=o.rot*Math.PI/180;
+ if(o.anim==="spin")r+=tm*1.4;
+ if(o.anim==="float")y+=Math.sin(tm*2)*.25+.25;
+ if(o.anim==="bounce")y+=Math.abs(Math.sin(tm*3))*.9;
  if(o.anim==="pulse")s*=1+Math.sin(tm*4)*.12;
- if(o.anim==="orbit"){x+=Math.cos(tm*1.3)*1.3-1.3;z+=Math.sin(tm*1.3)*1.3;r=-tm*1.3}
- return{x,y,z,s,r,tilt}}
-function partMatrix(tag,tm,anim){
- const w=anim==="bounce"||anim==="orbit"?6.5:2.6;
- const amp=anim==="bounce"||anim==="orbit"?.48:.14;
- const s=Math.sin(tm*w)*amp;
- if(tag==="armL")return mul(T(0,1.25,0),mul(Rx(s),T(0,-1.25,0)));
- if(tag==="armR")return mul(T(0,1.25,0),mul(Rx(-s),T(0,-1.25,0)));
- if(tag==="legL")return mul(T(0,.68,0),mul(Rx(-s*.85),T(0,-.68,0)));
- if(tag==="legR")return mul(T(0,.68,0),mul(Rx(s*.85),T(0,-.68,0)));
- if(tag==="head")return mul(T(0,1.5,0),mul(Ry(Math.sin(tm*1.9)*.18),mul(Rz(Math.cos(tm*2.2)*.06),T(0,-1.5,0))));
- if(tag==="sway")return mul(T(0,.6,0),mul(Rz(Math.sin(tm*1.6)*.05),T(0,-.6,0)));
- return I();
-}
+ if(o.anim==="orbit"){x+=Math.cos(tm*1.2)*1.2-1.2;z+=Math.sin(tm*1.2)*1.2}
+ return{x,y,z,s,r}}
 function render3d(sc,tm,w,h){
  if(!gl)return;if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h}
  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
- const asp=w/h,k=Math.min(1,tm/sc.dur);let d=10.8*(asp<1.4?Math.pow(1.4/asp,.75):1),a=0,tx=0;
- if(sc.cam==="zoom")d*=1.14-.24*k;
- if(sc.cam==="pan")tx=-1.4+2.8*k;
- if(sc.cam==="circle")a=-.45+k*.9;
- camDist=d;camEye=[tx+Math.sin(a)*d,3.1,Math.cos(a)*d];
- VP=mul(persp(.7,asp,.1,100),look(camEye,[tx,1.25,0]));
+ const asp=w/h,k=Math.min(1,tm/sc.dur);let d=11*(asp<1.4?Math.pow(1.4/asp,.75):1),a=0,tx=0;
+ if(sc.cam==="zoom")d*=1.15-.25*k;
+ if(sc.cam==="pan")tx=-1.5+3*k;
+ if(sc.cam==="circle")a=-.5+k;
+ camDist=d;VP=mul(persp(.7,asp,.1,100),look([tx+Math.sin(a)*d,3,Math.cos(a)*d],[tx,1.25,0]));
  gl.uniformMatrix4fv(loc.vp,false,VP);
- gl.uniform3f(loc.eye,camEye[0],camEye[1],camEye[2]);
- if(sc.floor){
-  draw("disc",mul(T(0,-.02,0),Sc(8.5,1,8.5)),"#1e293b",1,.42);
-  draw("disc",mul(T(0,-.01,0),Sc(5.5,1,5.5)),"#334155",1,.25);
-  for(const o of sc.objects){const q=animated(o,tm);draw("disc",mul(T(q.x,0,q.z),Sc(q.s*1.25,1,q.s*.95)),"#020617",1,.38/(1+Math.max(0,q.y)*1.2))}
- }
+ if(sc.floor){draw("disc",mul(T(0,-.02,0),Sc(7,1,7)),"#10131f",1,.35);
+  for(const o of sc.objects){const q=animated(o,tm);draw("disc",mul(T(q.x,0,q.z),Sc(q.s*1.1,1,q.s*.8)),"#000000",1,.28/(1+Math.max(0,q.y)))}}
  const pics=[];
- for(const o of sc.objects){const q=animated(o,tm),base=mul(mul(mul(T(q.x,q.y+.01,q.z),Ry(q.r)),Rz(q.tilt)),Sc(q.s,q.s,q.s));
+ for(const o of sc.objects){const q=animated(o,tm),base=mul(mul(T(q.x,q.y+.01,q.z),Ry(q.r)),Sc(q.s,q.s,q.s));
   if(o.type==="image"){pics.push([o,base,q.z]);continue}
   const parts=MODELS[o.type]||[[o.type,null,0,0,0,1,1,1]];
-  for(const[sh,col,x,y,z,sx,sy,sz,tag]of parts){
-    if(!vbo[sh])continue;
-    let pm=mul(mul(base,T(x,y,z)),Sc(sx,sy,sz));
-    if(tag)pm=mul(base,mul(partMatrix(tag,tm,o.anim),mul(T(x,y,z),Sc(sx,sy,sz))));
-    draw(sh,pm,col||o.color);
-  }}
+  for(const[sh,col,x,y,z,sx,sy,sz]of parts)if(vbo[sh])draw(sh,mul(mul(base,T(x,y,z)),Sc(sx,sy,sz)),col||o.color)}
  pics.sort((a,b)=>a[2]-b[2]);
  for(const[o,base]of pics){const im=imgs[o.img];if(!im)continue;const r=im.width/im.height;gl.bindTexture(gl.TEXTURE_2D,texture(o.img));draw("quad",mul(base,Sc(r,1,1)),"#ffffff",2,1)}
 }
@@ -422,7 +308,7 @@ function wrap(text,max){const words=seg?Array.from(seg.segment(text),s=>s.segmen
 function block(items,w){const rows=[];for(const[text,size,weight,color]of items){if(!text)continue;ctx.font=`${weight} ${size}px "Kantumruy Pro","Noto Sans Khmer",sans-serif`;
   for(const s of wrap(text,w*.88))rows.push({s,size,color,font:ctx.font})}return{rows,h:rows.reduce((a,r)=>a+r.size*1.55,0)}}
 function paint(rows,w,y){ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
- for(const r of rows){ctx.font=r.font;const cy=y+r.size*.78;ctx.lineWidth=r.size*.16;ctx.strokeStyle="rgba(0,0,0,.72)";ctx.strokeText(r.s,w/2,cy);ctx.fillStyle=r.color;ctx.fillText(r.s,w/2,cy);y+=r.size*1.55}}
+ for(const r of rows){ctx.font=r.font;const cy=y+r.size*.78;ctx.lineWidth=r.size*.16;ctx.strokeStyle="rgba(0,0,0,.65)";ctx.strokeText(r.s,w/2,cy);ctx.fillStyle=r.color;ctx.fillText(r.s,w/2,cy);y+=r.size*1.55}}
 function offsets(){let a=0;return P.scenes.map(s=>{const o=a;a+=s.dur;return o})}
 const total=()=>P.scenes.reduce((a,s)=>a+s.dur,0);
 function sceneAt(tm){const o=offsets();let i=o.length-1;while(i>0&&tm<o[i])i--;return[i,tm-o[i]]}
@@ -434,27 +320,21 @@ function backdrop(sc,tm,w,h){const im=imgs[sc.bgImg];if(!im)return false;
  px+=Math.sin(tm*.9)*.05;py+=Math.cos(tm*.7)*.04;
  const b=Math.max(w/im.width,h/im.height)*z,dw=im.width*b,dh=im.height*b;
  ctx.drawImage(im,(w-dw)/2+px*(dw-w)/2,(h-dh)/2+py*(dh-h)/2,dw,dh);return true}
-function polish(tm,w,h,hasPic){const u=Math.min(w,h)/720;ctx.save();
- // ពន្លឺថ្ងៃស្រទន់ (Atmospheric Sun Glow)
- const sun=ctx.createRadialGradient(w*.82,h*.16,10*u,w*.82,h*.16,w*.55);
- sun.addColorStop(0,"rgba(255,244,214,.22)");sun.addColorStop(.5,"rgba(255,210,140,.06)");sun.addColorStop(1,"rgba(0,0,0,0)");
- ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
- // ភាគល្អិតពន្លឺហោះរសាត់ (Floating Bokeh Particles)
- ctx.fillStyle="#fff8e7";
- for(let i=0;i<32;i++){const ph=(i*.618034)%1,sp=.018+(i%7)*.004,x=((ph*w+Math.sin(tm*.65+i)*w*.025)%w+w)%w,y=h-(((tm*sp+ph*3.1)%1)*h*1.1-h*.05);
-  ctx.globalAlpha=(hasPic?.22:.16)+.14*Math.sin(tm*1.5+i*1.7);ctx.beginPath();ctx.arc(x,y,(1.5+(i%4))*u,0,7);ctx.fill()}
- const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.45,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.3)");
+function polish(tm,w,h){const u=Math.min(w,h)/720;ctx.save();ctx.fillStyle="#fff";
+ for(let i=0;i<28;i++){const ph=(i*.618034)%1,sp=.02+(i%7)*.004,x=((ph*w+Math.sin(tm*.6+i)*w*.02)%w+w)%w,y=h-(((tm*sp+ph*3.1)%1)*h*1.1-h*.05);
+  ctx.globalAlpha=.16+.12*Math.sin(tm*1.4+i*1.7);ctx.beginPath();ctx.arc(x,y,(1.5+(i%4))*u,0,7);ctx.fill()}
+ const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.45,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.32)");
  ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore()}
 function frame(i,tm,still){const sc=P.scenes[i],w=view.width,h=view.height,u=Math.min(w,h)/720;
  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,sc.bg1);g.addColorStop(1,sc.bg2);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
  const pic=sc.bgImg&&backdrop(sc,tm,w,h);
- render3d(sc,tm,w,h);if(gl)ctx.drawImage(glc,0,0);polish(tm,w,h,!!pic);
+ render3d(sc,tm,w,h);if(gl)ctx.drawImage(glc,0,0);if(pic)polish(tm,w,h);
  const km=P.vlang!=="en",en=P.vlang!=="km",rise=still?1:Math.min(1,tm/.7);
  ctx.globalAlpha=rise;
  const head=block([[km&&sc.titleKm,54*u,700,"#fff"],[en&&sc.titleEn,(km?34:54)*u,700,km?"#ffe0a3":"#fff"]],w);
  paint(head.rows,w,28*u-(1-rise)*30*u);
  const cap=block([[km&&sc.subKm,31*u,500,"#fff"],[en&&sc.subEn,26*u,400,"#e4e7ff"]],w);
- if(cap.rows.length){const y=h-cap.h-34*u;ctx.fillStyle="rgba(8,10,24,.6)";ctx.fillRect(w*.03,y-10*u,w*.94,cap.h+20*u);paint(cap.rows,w,y)}
+ if(cap.rows.length){const y=h-cap.h-34*u;ctx.fillStyle="rgba(8,10,24,.55)";ctx.fillRect(w*.03,y-10*u,w*.94,cap.h+20*u);paint(cap.rows,w,y)}
  ctx.globalAlpha=1;
  if(!still){const fade=Math.max(0,1-tm/.35,1-(sc.dur-tm)/.35);if(fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,fade)})`;ctx.fillRect(0,0,w,h)}}
 }
@@ -522,7 +402,7 @@ function lists(){
  const ol=$("objList");ol.textContent="";S().objects.forEach((o,i)=>ol.append(button(t(o.type),String(i+1),i===oi,()=>{oi=i;refresh()})));
  $("objEdit").hidden=!O()}
 function refresh(){
- if(!rec)document.querySelectorAll("[data-s]").forEach(e=>{e.disabled=false});
+ if(!rec)document.querySelectorAll("[data-s]").forEach(e=>{e.disabled=false}); // safety: text boxes are never left locked outside an export
  const s=S();if(oi>=s.objects.length)oi=Math.max(0,s.objects.length-1);
  for(const e of document.querySelectorAll("[data-s]"))if(e.id!=="cam")e.value=s[e.dataset.s];
  options($("cam"),CAMS.map(c=>[c,t(c)]),s.cam);options($("floor"),[["1",t("on")],["0",t("off")]],s.floor?"1":"0");
@@ -553,7 +433,7 @@ on("dupScene","click",edit(()=>{P.scenes.splice(si+1,0,Object.assign(JSON.parse(
 on("delScene","click",edit(()=>{if(P.scenes.length>1){P.scenes.splice(si,1);si=Math.min(si,P.scenes.length-1)}else P.scenes=[scene()];oi=0;pos=offsets()[si]}));
 const move=d=>edit(()=>{const j=si+d;if(j<0||j>=P.scenes.length)return;[P.scenes[si],P.scenes[j]]=[P.scenes[j],P.scenes[si]];si=j;pos=offsets()[si]});
 on("upScene","click",move(-1));on("downScene","click",move(1));
-on("addObj","click",edit(()=>{const type=$("newType").value,n=S().objects.length;S().objects.push(obj(type,{x:[0,-2.4,2.4,-1.2,1.2][n%5],color:type==="tree"?"#2d936c":type==="temple"?"#d99b52":"#3b82f6"}));oi=n}));
+on("addObj","click",edit(()=>{const type=$("newType").value,n=S().objects.length;S().objects.push(obj(type,{x:[0,-2.4,2.4,-1.2,1.2][n%5],color:type==="tree"?"#3f9b5a":type==="temple"?"#c9925a":"#f2b544"}));oi=n}));
 on("delObj","click",edit(()=>{S().objects.splice(oi,1);oi=0}));
 async function pick(input,kind,apply){const f=input.files[0];input.value="";if(!f)return;const target=S();pause();try{const id=await addMedia(f,kind);apply(id,target);changed();refresh()}catch(e){say(t("badFile"),true)}}
 on("imgFile","change",e=>pick(e.target,"image",(id,s)=>{s.objects.push(obj("image",{img:id,y:.4,s:1.2}));oi=s.objects.length-1}));
@@ -571,15 +451,15 @@ on("newBtn","click",()=>{if(!confirmReplace())return;pause();P=sample0();P.scene
 on("saveBtn","click",()=>{const used=new Set([P.music]);for(const s of P.scenes){used.add(s.voice);used.add(s.bgImg);for(const o of s.objects)used.add(o.img)}
  const media={};for(const id of used)if(M[id])media[id]=M[id];saveFile("project-3d.json",new Blob([JSON.stringify({project:P,media})]))});
 on("openBtn","click",()=>$("openFile").click());
-
+/* keep only well-formed values from a project file or AI answer */
 const num=(v,d,a,b)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
 const str=v=>typeof v==="string"?v.slice(0,500):"";
 function clean(p){const d=sample0(),pickOf=(v,l,x)=>l.includes(v)?v:x;
- const scenes=p.scenes.slice(0,60).map(s=>scene({dur:num(s.dur,5,1,120),bg1:hex(s.bg1,"#162447"),bg2:hex(s.bg2,"#e43f5a"),floor:s.floor!==false,cam:pickOf(s.cam,CAMS,"zoom"),titleKm:str(s.titleKm),titleEn:str(s.titleEn),subKm:str(s.subKm),subEn:str(s.subEn),voice:typeof s.voice==="string"?s.voice:null,bgImg:typeof s.bgImg==="string"?s.bgImg:null,motion:MOTIONS.includes(s.motion)?s.motion:"auto",prompt:String(s.prompt||"").slice(0,900),
+ const scenes=p.scenes.slice(0,60).map(s=>scene({dur:num(s.dur,5,1,120),bg1:hex(s.bg1,"#1d2b64"),bg2:hex(s.bg2,"#f0a36b"),floor:s.floor!==false,cam:pickOf(s.cam,CAMS,"zoom"),titleKm:str(s.titleKm),titleEn:str(s.titleEn),subKm:str(s.subKm),subEn:str(s.subEn),voice:typeof s.voice==="string"?s.voice:null,bgImg:typeof s.bgImg==="string"?s.bgImg:null,motion:MOTIONS.includes(s.motion)?s.motion:"auto",prompt:String(s.prompt||"").slice(0,900),
   objects:(Array.isArray(s.objects)?s.objects:[]).slice(0,30).filter(o=>TYPES.includes(o.type)||o.type==="image").map(o=>obj(o.type,{img:o.img,color:hex(o.color,"#f2b544"),x:num(o.x,0,-8,8),y:num(o.y,0,-2,6),z:num(o.z,0,-8,6),s:num(o.s,1,.2,3),rot:num(o.rot,0,-180,180),anim:pickOf(o.anim,ANIMS,"none")}))}));
  if(!scenes.length)throw new Error("empty");
- return{v:1,aspect:pickOf(p.aspect,["16:9","9:16","1:1"],d.aspect),vlang:pickOf(p.vlang,["both","km","en"],"both"),quality:pickOf(p.quality,["720","1080"],"720"),music:typeof p.music==="string"?p.music:null,vol:num(p.vol,.35,0,1),scenes}}
+ return{v:1,aspect:pickOf(p.aspect,["16:9","9:16","1:1"],d.aspect),vlang:pickOf(p.vlang,["both","km","en"],"both"),quality:pickOf(p.quality,["720","1080"],"720"),music:typeof p.music==="string"?p.music:null,vol:num(p.vol,.4,0,1),scenes}}
 on("openFile","change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;pause();
  try{const d=JSON.parse(await f.text()),next=clean(d.project);
   for(const[id,m]of Object.entries(d.media||{}))if(m&&String(m.url).startsWith("data:")&&["image","audio"].includes(m.kind)){M[id]=m;dbPut("m:"+id,m);await loadMedia(id)}
@@ -595,9 +475,10 @@ view.addEventListener("pointermove",e=>{if(!drag)return;const[x,y]=at(e),o=O(),h
  o.x=num(drag.ox+(x-drag.x)*w,0,-5,5);o.y=num(drag.oy-(y-drag.y)*h,0,-1,4);$("oX").value=o.x;$("oY").value=o.y});
 for(const ev of["pointerup","pointercancel"])view.addEventListener(ev,()=>{if(drag){drag=null;changed()}});
 
-/* ---------- pictures: Gemini 3D AI or your own, with camera motion ---------- */
+
+/* ---------- pictures: AI or your own, with camera motion ---------- */
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("image"));im.src=src})}
-async function jpeg(src,max=1280,q=.92){const im=await loadImg(src),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,max/Math.max(W,H)),c=document.createElement("canvas");
+async function jpeg(src,max=1280,q=.9){const im=await loadImg(src),W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,max/Math.max(W,H)),c=document.createElement("canvas");
  c.width=Math.max(1,W*k|0);c.height=Math.max(1,H*k|0);const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
 async function storeImage(name,url){const id=uid();M[id]={kind:"image",name,url};await loadMedia(id);if(!imgs[id]){delete M[id];throw new Error("image")}dbPut("m:"+id,M[id]);return id}
 function imageEndpoint(){const v=$("aiEndpoint").value.trim()||"/api/video/plan";return new URL("image",new URL(v,location.href)).href}
@@ -605,7 +486,7 @@ async function fetchPicture(url,prompt,style){
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),180000);
  try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,body:JSON.stringify({prompt,style,aspect:P.aspect})});
   const d=await r.json().catch(()=>({}));if(!r.ok||!d.image)throw new Error(d.error||("HTTP "+r.status));
-  return await storeImage("scene-3d.jpg",await jpeg(d.image))}
+  return await storeImage("scene.jpg",await jpeg(d.image))}
  catch(e){throw e.name==="AbortError"?new Error("ការតភ្ជាប់អស់ពេល"):e}
  finally{clearTimeout(to)}}
 async function makeImages(planUrl){
@@ -637,35 +518,34 @@ on("picsFile","change",async e=>{const fs=[...e.target.files];e.target.value="";
  catch(x){say(t("badFile"),true)}});
 on("aiStop","click",()=>{if(job)job.cancel=true});
 
-/* ---------- Khmer voice-over (Gemini Native TTS) ---------- */
+/* ---------- Khmer voice-over (one audio per scene, made by the backend) ---------- */
 function speechEndpoint(){const v=$("aiEndpoint").value.trim()||"/api/video/plan";return new URL("speech",new URL(v,location.href)).href}
 async function storeAudio(name,url){const id=uid();M[id]={kind:"audio",name,url};await loadMedia(id);if(!bufs[id]){delete M[id];throw new Error("audio")}dbPut("m:"+id,M[id]);return id}
 async function fetchVoice(url,text){
- const voice=$("aiGeminiVoice")?$("aiGeminiVoice").value:"Kore";
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),120000);
- try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,body:JSON.stringify({text,voice})});
+ try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,body:JSON.stringify({text})});
   const d=await r.json().catch(()=>({}));if(!r.ok||!d.audio)throw new Error(d.error||("HTTP "+r.status));
-  return await storeAudio("gemini-"+voice.toLowerCase()+".wav",d.audio)}
+  return await storeAudio("voice.wav",d.audio)}
  catch(e){throw e.name==="AbortError"?new Error("ការតភ្ជាប់អស់ពេល"):e}
  finally{clearTimeout(to)}}
 async function makeVoices(){
  const url=speechEndpoint(),n=P.scenes.length;let ok=0,problem="";
  job={cancel:false};$("aiProg").hidden=false;$("aiStop").hidden=false;
  for(let i=0;i<n&&!job.cancel;i++){const s=P.scenes[i],text=(s.subKm||s.subEn||"").trim();if(!text)continue;
-  $("aiProg").value=i/n;aiStatus("កំពុងបង្កើតសំឡេង Gemini "+(i+1)+"/"+n+"…");
+  $("aiProg").value=i/n;aiStatus("កំពុងបង្កើតសំឡេង "+(i+1)+"/"+n+"…");
   try{const id=await fetchVoice(url,text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);ok++;changed();refresh()}
   catch(e){problem=e.message||"error";break}}
  const stopped=job.cancel;job=null;$("aiProg").hidden=true;$("aiStop").hidden=true;
- if(problem)aiStatus("បង្កើតសំឡេង Gemini មិនបានទេ៖ "+problem+" ("+ok+"/"+n+")",true);
- else aiStatus(stopped?t("cancelled"):"រួចរាល់៖ បានបង្កើតសំឡេង Gemini "+ok+" ឈុត។ សូមចុច «ចាក់» ដើម្បីស្តាប់។")}
+ if(problem)aiStatus("បង្កើតសំឡេងមិនបានទេ៖ "+problem+" ("+ok+"/"+n+")",true);
+ else aiStatus(stopped?t("cancelled"):"រួចរាល់៖ បានបង្កើតសំឡេង "+ok+" ឈុត។ សូមចុច «ចាក់» ដើម្បីស្តាប់។")}
 on("voiceGen","click",async()=>{const s=S(),text=(s.subKm||s.subEn||"").trim();if(!text){say(t("needText"));return}
- pause();$("voiceGen").disabled=true;say("កំពុងបង្កើតសំឡេងដោយ Gemini AI…");
- try{const id=await fetchVoice(speechEndpoint(),text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);changed();refresh();say("រួចរាល់៖ សំឡេងថ្មីពី Gemini AI សម្រាប់ឈុតនេះ។ ចុច «ចាក់» ដើម្បីស្តាប់។")}
+ pause();$("voiceGen").disabled=true;say("កំពុងបង្កើតសំឡេង…");
+ try{const id=await fetchVoice(speechEndpoint(),text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);changed();refresh();say("រួចរាល់៖ សំឡេងថ្មីសម្រាប់ឈុតនេះ។ ចុច «ចាក់» ដើម្បីស្តាប់។")}
  catch(e){say("បង្កើតសំឡេងមិនបានទេ៖ "+(e.message||"error"),true)}
  $("voiceGen").disabled=false});
-$("subKm").addEventListener("input",()=>{if(M[S().voice])say("អក្សរបានកែ ប៉ុន្តែសំឡេងនៅតែអានអក្សរចាស់។ ចុច «បង្កើតសំឡេងឈុតនេះឡើងវិញ (Gemini AI)»។")});
-
-/* ---------- background music ---------- */
+// after the Khmer caption is edited, remind that the old voice still says the old text
+$("subKm").addEventListener("input",()=>{if(M[S().voice])say("អក្សរបានកែ ប៉ុន្តែសំឡេងនៅតែអានអក្សរចាស់។ ចុច «បង្កើតសំឡេងឈុតនេះឡើងវិញ (AI)»។")});
+/* ---------- background music (made inside the browser, no API needed) ---------- */
 const MOODS={
  calm:{bpm:70,root:57,chords:[[0,4,7],[5,9,12],[7,11,14],[0,4,7]],arp:.5,wave:"sine",gain:.55,cut:2400},
  happy:{bpm:112,root:60,chords:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]],arp:.25,wave:"triangle",gain:.6,cut:3200},
@@ -692,7 +572,7 @@ function wavUrl(buf){const d=buf.getChannelData(0),n=d.length,ab=new ArrayBuffer
  let bin="";const u=new Uint8Array(ab);for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
  return "data:audio/wav;base64,"+btoa(bin)}
 async function makeMusic(){const mood=$("aiMood").value;aiStatus("កំពុងបង្កើតភ្លេងផ្ទៃក្រោយ…");
- try{const id=await storeAudio("music-"+mood+".wav",wavUrl(await renderMusic(mood)));P.music=id;P.vol=.22;changed();refresh();aiStatus("រួចរាល់៖ បានដាក់ភ្លេងផ្ទៃក្រោយ។")}
+ try{const id=await storeAudio("music-"+mood+".wav",wavUrl(await renderMusic(mood)));P.music=id;P.vol=.25;changed();refresh();aiStatus("រួចរាល់៖ បានដាក់ភ្លេងផ្ទៃក្រោយ។ អាចកែកម្រិតសំឡេងភ្លេងនៅផ្ទាំង «ការកំណត់»។")}
  catch(e){aiStatus("បង្កើតភ្លេងមិនបានទេ៖ "+(e.message||"error"),true)}}
 on("aiMusicBtn","click",async()=>{pause();setAiBusy(true);try{await makeMusic()}finally{setAiBusy(false)}});
 on("aiVoiceBtn","click",async()=>{pause();setAiBusy(true);try{await makeVoices()}finally{setAiBusy(false)}});
@@ -706,19 +586,19 @@ let job=null;
 function buildDemoScenes(topic,duration){
  const count=Math.max(3,Math.min(8,Math.ceil(duration/10))),each=duration/count;
  const templates=[
-  {title:"ការចាប់ផ្ដើម",cam:"zoom",bg1:"#141e30",bg2:"#f2a65a",objects:[["temple",0,-.5,"#d99b52","none"],["person",-1.4,0,"#3b82f6","float"],["tree",2.5,0,"#2d936c","none"]]},
-  {title:"ជួបជុំគ្នា",cam:"pan",bg1:"#0f4c5c",bg2:"#e36414",objects:[["person",-1.8,0,"#3b82f6","bounce"],["person",0,0,"#ec4899","bounce"],["person",1.8,0,"#10b981","bounce"]]},
-  {title:"ការសន្ទនា",cam:"still",bg1:"#240046",bg2:"#ff9e00",objects:[["person",-.9,0,"#f59e0b","float"],["person",.9,0,"#3b82f6","float"]]},
-  {title:"សកម្មភាព",cam:"circle",bg1:"#1b4332",bg2:"#74c69d",objects:[["person",-1.3,0,"#ec4899","orbit"],["person",1.3,0,"#3b82f6","bounce"],["tree",0,-.8,"#2d936c","none"]]},
-  {title:"ពេលវេលារីករាយ",cam:"zoom",bg1:"#1d3557",bg2:"#f4a261",objects:[["star",0,1.2,"#ffd166","spin"],["person",-1.5,0,"#ec4899","bounce"],["person",1.5,0,"#06d6a0","bounce"]]},
-  {title:"បញ្ចប់រឿង",cam:"pan",bg1:"#0b132b",bg2:"#5bc0be",objects:[["temple",0,-.6,"#d99b52","none"],["person",0,.2,"#f59e0b","float"],["tree",-2.6,0,"#2d936c","none"],["tree",2.6,0,"#2d936c","none"]]}
+  {title:"ការចាប់ផ្ដើម",cam:"zoom",bg1:"#142850",bg2:"#4b79a1",objects:[["person",-1.1,0,"#e9a36b","float"],["tree",2.2,0,"#3f9b5a","none"]]},
+  {title:"ជួបជុំគ្នា",cam:"pan",bg1:"#164a41",bg2:"#6a994e",objects:[["person",-1.8,0,"#e9a36b","bounce"],["person",0,0,"#4cc3d9","bounce"],["person",1.8,0,"#ef6f8e","bounce"]]},
+  {title:"ការសន្ទនា",cam:"still",bg1:"#342056",bg2:"#b56576",objects:[["person",0,0,"#f2b544","float"]]},
+  {title:"សកម្មភាព",cam:"circle",bg1:"#153243",bg2:"#5c8d89",objects:[["person",-1.3,0,"#e9a36b","orbit"],["person",1.3,0,"#4cc3d9","bounce"]]},
+  {title:"ពេលវេលារីករាយ",cam:"zoom",bg1:"#283618",bg2:"#dda15e",objects:[["star",0,1,"#f2b544","spin"],["person",-1.5,0,"#ef6f8e","bounce"],["person",1.5,0,"#4cc3d9","bounce"]]},
+  {title:"បញ្ចប់រឿង",cam:"pan",bg1:"#1d3557",bg2:"#e09f7d",objects:[["person",0,0,"#e9a36b","float"],["tree",-2.5,0,"#3f9b5a","none"],["tree",2.5,0,"#3f9b5a","none"]]}
  ];
  const cleanTopic=topic.trim().slice(0,500);
  return Array.from({length:count},(_,i)=>{
-  const q=templates[i%templates.length],objects=q.objects.map(([type,x,z,color,anim])=>obj(type,{x,z,s:type==="person"?.9:1.1,color,anim}));
+  const q=templates[i%templates.length],objects=q.objects.map(([type,x,y,color,anim])=>obj(type,{x,y,s:type==="person"?.85:1,color,anim}));
   return scene({dur:i===count-1?duration-each*(count-1):each,bg1:q.bg1,bg2:q.bg2,cam:q.cam,
    titleKm:q.title,titleEn:["Opening","Gathering","Conversation","Action","Happy moment","Ending"][i%6],
-   subKm:i===0?cleanTopic:(i===count-1?"ចប់រឿងដោយភាពរីករាយ និងស្រស់បំព្រង។":"តួអង្គបន្តសកម្មភាពតាមដំណើររឿង។"),
+   subKm:i===0?cleanTopic:(i===count-1?"ចប់រឿងដោយភាពរីករាយ។":"តួអង្គបន្តសកម្មភាពតាមដំណើររឿង។"),
    subEn:i===0?"A story begins.":"The characters continue the story.",objects});
  });
 }
@@ -739,34 +619,35 @@ async function requestAiPlan(){
  if(!topic){aiStatus("សូមសរសេររឿងជាភាសាខ្មែរជាមុនសិន។",true);return}
  if(!confirmReplace())return;
  const endpoint=$("aiEndpoint").value.trim();
- if(!endpoint){aiStatus("សូមបញ្ចូល Backend URL ជាមុនសិន។",true);return}
+ if(!endpoint){aiStatus("សូមបញ្ចូល Backend URL ជាមុនសិន។ ប្រសិនបើមិនទាន់មាន Backend សូមប្រើ «គំរូសាកល្បង»។",true);return}
  let url;
  try{url=new URL(endpoint,location.href);if(!["http:","https:"].includes(url.protocol))throw new Error("protocol")}catch(e){aiStatus("Backend URL មិនត្រឹមត្រូវទេ។",true);return}
- pause();setAiBusy(true);aiStatus("កំពុងផ្ញើរឿងទៅ Gemini AI…");
+ pause();setAiBusy(true);aiStatus("កំពុងផ្ញើរឿងទៅ AI Backend…");
  try{
   localStorage.setItem(AI_ENDPOINT_KEY,url.href);
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),120000);
   let response;
   try{response=await fetch(url.href,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-   body:JSON.stringify({prompt:topic,language:"km",style:$("aiStyle").value,voice:"km",duration,aspect:$("aiAspect").value,quality:$("aiQuality").value})});
+   body:JSON.stringify({prompt:topic,language:"km",style:$("aiStyle").value,voice:"km",duration,aspect:$("aiAspect").value,quality:$("aiQuality").value,
+    output_schema:{scenes:[{titleKm:"string",titleEn:"string",subKm:"string",subEn:"string",dur:"number",bg1:"#rrggbb",bg2:"#rrggbb",cam:"zoom|pan|circle|still",objects:[{type:"person|temple|tree|house|box|sphere|star",color:"#rrggbb",x:"number",y:"number",z:"number",s:"number",anim:"none|spin|float|bounce|orbit|pulse"}]}]}})});
   }finally{clearTimeout(timeout)}
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||("Backend HTTP "+response.status));
   const next=normalizeAiScenes(payload,duration);
   P.aspect=$("aiAspect").value;P.quality=$("aiQuality").value;P.vlang="km";P.scenes=next.scenes;P.music=null;
-  si=oi=0;pos=0;resize();changed();refresh();aiStatus("បានបង្កើត Storyboard ដោយ Gemini AI។");
+  si=oi=0;pos=0;resize();changed();refresh();aiStatus("បានបង្កើត Storyboard ដោយ AI។ សូមពិនិត្យឈុតឆាក មុននាំចេញវីដេអូ។");
   if($("aiImages").checked)await makeImages(url);
   if($("aiVoiceOn").checked)await makeVoices();
   if($("aiMusicOn").checked)await makeMusic();
- }catch(e){aiStatus(e.name==="AbortError"?"ការតភ្ជាប់អស់ពេល។ សូមពិនិត្យ Backend Server។":"មិនអាចបង្កើតបានទេ៖ "+(e.message||"Network error"),true)}
+ }catch(e){aiStatus(e.name==="AbortError"?"ការតភ្ជាប់អស់ពេល។ សូមពិនិត្យ Backend Server។":"មិនអាចបង្កើតបានទេ៖ "+(e.message||"Network error")+"។ ពិនិត្យ URL, CORS និង Backend logs។",true)}
  finally{setAiBusy(false)}
 }
 function useDemoPlan(){
- const topic=$("aiTopic").value.trim()||"រឿងគំរូ៖ មិត្តភក្តិជួបជុំគ្នានៅមុខប្រាសាទបុរាណ និងចែករំលែកភាពរីករាយ។";
+ const topic=$("aiTopic").value.trim()||"រឿងគំរូ៖ មិត្តភក្តិជួបជុំគ្នា និងចែករំលែកភាពរីករាយ។";
  const duration=Number($("aiDuration").value);
  pause();P.aspect=$("aiAspect").value;P.quality=$("aiQuality").value;P.vlang="km";
  P.scenes=buildDemoScenes(topic,duration);P.music=null;si=oi=0;pos=0;resize();changed();refresh();
- aiStatus("បានបង្កើតឈុត 3D គំរូ "+P.scenes.length+" ឈុត ("+duration+" វិនាទី)។ ចុច «ចាក់» ដើម្បីមើលចលនា 3D។");
+ aiStatus("បានបង្កើតឈុតគំរូ "+P.scenes.length+" ឈុត ("+duration+" វិនាទី)។ នេះមិនមែនជាលទ្ធផល AI ឬសំឡេងនិយាយពិតទេ។");
 }
 on("aiBtn","click",requestAiPlan);
 on("aiPreviewBtn","click",useDemoPlan);
