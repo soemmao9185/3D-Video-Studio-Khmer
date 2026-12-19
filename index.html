@@ -72,7 +72,7 @@ progress{width:100%;accent-color:var(--accent);height:8px}
   <div id="aiAdvanced">
     <label>រចនាបថ<select id="aiStyle"><option value="realistic" selected>ប្រាកដនិយម (ដូចរូបថតមនុស្សពិត)</option><option value="pixar">3D Pixar (រូបភាព AI មានចលនា)</option><option value="3d">3D Animation</option><option value="cartoon">3D Cartoon</option></select></label>
     <label>ភាសាសំឡេង<select id="aiVoice"><option value="km">ខ្មែរ</option></select></label>
-    <label>រយៈពេល<select id="aiDuration"><option value="60" selected>60 វិនាទី</option><option value="30">30 វិនាទី</option><option value="90">90 វិនាទី</option><option value="120">120 វិនាទី</option></select></label>
+    <label>រយៈពេល<select id="aiDuration"><option value="60" selected>60 វិនាទី</option><option value="30">30 វិនាទី</option><option value="90">90 វិនាទី</option><option value="120">120 វិនាទី</option><option value="180">3 នាទី</option><option value="300">5 នាទី</option><option value="420">7 នាទី</option><option value="600">10 នាទី</option></select></label>
   </div>
   <div class="row">
     <label style="flex:1">ទម្រង់វីដេអូ<select id="aiAspect"><option value="16:9" selected>16:9 · YouTube</option><option value="9:16">9:16 · TikTok</option><option value="1:1">1:1 · Square</option></select></label>
@@ -83,6 +83,13 @@ progress{width:100%;accent-color:var(--accent);height:8px}
   <div class="row"><label class="chk"><input type="checkbox" id="aiMusicOn" checked><span>ភ្លេងផ្ទៃក្រោយ</span></label>
    <select id="aiMood"><option value="calm">ស្ងប់ស្ងាត់</option><option value="happy">រីករាយ</option><option value="epic">ដូចភាពយន្ត</option></select>
    <button id="aiMusicBtn" type="button">បង្កើតភ្លេងផ្ទៃក្រោយ</button></div>
+  <div class="box" id="clipBox" style="gap:6px">
+   <label class="chk"><input type="checkbox" id="aiClips"><span>វីដេអូ AI សម្រាប់ឈុតសកម្មភាពសំខាន់ៗ (ដើរ · និយាយ · កាយវិការដូចមនុស្សពិត)</span></label>
+   <div class="row"><label style="flex:1">ថវិកាក្នុងមួយវីដេអូ ($)<input type="number" id="aiBudget" min="0" max="100" step="0.5" value="5"></label>
+    <label style="flex:1">តម្លៃក្នុងមួយវិនាទី ($)<input type="number" id="aiPrice" min="0.01" max="5" step="0.01" value="0.10"></label>
+    <button id="aiEstBtn" type="button">ប៉ាន់ស្មានតម្លៃ</button></div>
+   <p id="aiEst" class="hint"></p>
+  </div>
   <progress id="aiProg" max="1" value="0" hidden></progress>
   <details>
     <summary>ការតភ្ជាប់ AI Backend (ត្រូវការម៉ាស៊ីនមេ)</summary>
@@ -133,6 +140,9 @@ progress{width:100%;accent-color:var(--accent);height:8px}
       <div class="row"><button id="picGen" class="primary" data-t="picGen"></button><button id="picDel" data-t="picDel"></button></div>
       <label class="file"><span data-t="picUp"></span><input type="file" id="picFile" accept="image/*"></label>
       <label><span data-t="motion"></span><select id="picMotion"></select></label>
+      <label><span>ចលនាមនុស្ស (English) ដូចជា walking, hand gestures, talking</span><textarea id="clipPrompt" rows="3" data-s="motionPrompt"></textarea></label>
+      <div class="row"><button id="clipGen" type="button">បង្កើតវីដេអូ AI ឈុតនេះ (មានតម្លៃ)</button><button id="clipDel" type="button">លុបវីដេអូ AI</button></div>
+      <p id="clipInfo" class="hint"></p>
     </div>
     <div class="pane" id="p-obj">
       <div class="row"><select id="newType" style="flex:1" aria-label="shape"></select><button id="addObj" data-t="add"></button></div>
@@ -180,7 +190,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 
 /* ---------- project ---------- */
 const obj=(type,o={})=>Object.assign({id:uid(),type,color:"#f2b544",x:0,y:0,z:0,s:1,rot:0,anim:"none"},o);
-const scene=(o={})=>Object.assign({id:uid(),dur:5,bg1:"#1d2b64",bg2:"#f0a36b",floor:true,cam:"zoom",titleKm:"",titleEn:"",subKm:"",subEn:"",voice:null,bgImg:null,motion:"auto",prompt:"",objects:[]},o);
+const scene=(o={})=>Object.assign({id:uid(),dur:5,bg1:"#1d2b64",bg2:"#f0a36b",floor:true,cam:"zoom",titleKm:"",titleEn:"",subKm:"",subEn:"",voice:null,bgImg:null,motion:"auto",prompt:"",action:false,motionPrompt:"",clip:null,objects:[]},o);
 function sample0(){return{v:1,aspect:"16:9",vlang:"both",quality:"720",music:null,vol:.4,scenes:[
  scene({titleKm:"សូមស្វាគមន៍",titleEn:"Welcome",subKm:"នេះជាវីដេអូ 3D គំរូ។ អ្នកអាចកែប្រែបានទាំងអស់។",subEn:"This is a sample 3D video. You can change everything.",objects:[obj("temple",{color:"#c9925a",s:1.4}),obj("tree",{color:"#3f9b5a",x:-3.4,s:1.1}),obj("tree",{color:"#3f9b5a",x:3.4,s:1.1})]}),
  scene({bg1:"#0b0f2a",bg2:"#4b2a7b",cam:"circle",titleKm:"បង្កើតងាយស្រួល",titleEn:"Easy to create",subKm:"បន្ថែមវត្ថុ អក្សរ សំឡេង រួចនាំចេញ។",subEn:"Add objects, text and sound, then export.",objects:[obj("star",{y:.7,s:1.3,anim:"spin"}),obj("sphere",{color:"#4cc3d9",x:-2.4,anim:"bounce"}),obj("torus",{color:"#ef6f8e",x:2.4,y:.5,anim:"spin"})]})]}}
@@ -197,11 +207,12 @@ let saveT=0;function dirty(){clearTimeout(saveT);saveT=setTimeout(()=>dbPut("pro
 function say(s,bad){const m=$("msg");m.textContent=s||"";m.className=bad?"bad":""}
 
 /* ---------- media ---------- */
-const imgs={},bufs={};let AC=null;
+const imgs={},bufs={},vids={};let AC=null;
 const audio=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
 function bytes(url){const b=atob(url.slice(url.indexOf(",")+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}
 async function loadMedia(id){const m=M[id];if(!m)return;
  if(m.kind==="image"){await new Promise(res=>{const im=new Image();im.onload=()=>{imgs[id]=im;res()};im.onerror=res;im.src=m.url})}
+ else if(m.kind==="video"){if(!vids[id]){try{const b=await (await fetch(m.url)).blob(),v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=URL.createObjectURL(b);await new Promise(res=>{v.onloadeddata=res;v.onerror=res;setTimeout(res,10000)});if(v.videoWidth)vids[id]=v}catch(e){}}}
  else if(!bufs[id]){try{bufs[id]=await audio().decodeAudioData(bytes(m.url))}catch(e){say(t("badFile"),true)}}}
 const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 async function addMedia(file,kind){let url=await readURL(file);
@@ -325,10 +336,20 @@ function polish(tm,w,h){const u=Math.min(w,h)/720;ctx.save();ctx.fillStyle="#fff
   ctx.globalAlpha=.16+.12*Math.sin(tm*1.4+i*1.7);ctx.beginPath();ctx.arc(x,y,(1.5+(i%4))*u,0,7);ctx.fill()}
  const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.45,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.32)");
  ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore()}
+let vidOn=null;
+function clipDraw(sc,tm,w,h,still){const v=vids[sc.clip];if(!v||!v.videoWidth)return false;
+ const d=v.duration||sc.dur,want=Math.min(Math.max(0,tm),d-.05);
+ if(still){if(!v.paused)v.pause();vidOn=null;if(Math.abs(v.currentTime-want)>.04&&!v.seeking)v.currentTime=want}
+ else{if(vidOn!==v){if(vidOn&&!vidOn.paused)vidOn.pause();vidOn=v;v.currentTime=want;v.play().catch(()=>{})}
+  else if(tm<d-.05){if(!v.seeking&&Math.abs(v.currentTime-tm)>.7)v.currentTime=want;if(v.paused&&!v.ended)v.play().catch(()=>{})}}
+ const z=1+.05*Math.min(1,Math.max(0,tm-d)/6),b=Math.max(w/v.videoWidth,h/v.videoHeight)*z,dw=v.videoWidth*b,dh=v.videoHeight*b;
+ ctx.drawImage(v,(w-dw)/2,(h-dh)/2,dw,dh);return true}
 function frame(i,tm,still){const sc=P.scenes[i],w=view.width,h=view.height,u=Math.min(w,h)/720;
  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,sc.bg1);g.addColorStop(1,sc.bg2);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- const pic=sc.bgImg&&backdrop(sc,tm,w,h);
- render3d(sc,tm,w,h);if(gl)ctx.drawImage(glc,0,0);if(pic)polish(tm,w,h);
+ const mov=sc.clip&&clipDraw(sc,tm,w,h,still);
+ if(!mov&&vidOn&&!still){vidOn.pause();vidOn=null}
+ const pic=!mov&&sc.bgImg&&backdrop(sc,tm,w,h);
+ if(!mov){render3d(sc,tm,w,h);if(gl)ctx.drawImage(glc,0,0)}if(pic)polish(tm,w,h);
  const km=P.vlang!=="en",en=P.vlang!=="km",rise=still?1:Math.min(1,tm/.7);
  ctx.globalAlpha=rise;
  const head=block([[km&&sc.titleKm,54*u,700,"#fff"],[en&&sc.titleEn,(km?34:54)*u,700,km?"#ffe0a3":"#fff"]],w);
@@ -336,7 +357,7 @@ function frame(i,tm,still){const sc=P.scenes[i],w=view.width,h=view.height,u=Mat
  const cap=block([[km&&sc.subKm,31*u,500,"#fff"],[en&&sc.subEn,26*u,400,"#e4e7ff"]],w);
  if(cap.rows.length){const y=h-cap.h-34*u;ctx.fillStyle="rgba(8,10,24,.55)";ctx.fillRect(w*.03,y-10*u,w*.94,cap.h+20*u);paint(cap.rows,w,y)}
  ctx.globalAlpha=1;
- if(!still){const fade=Math.max(0,1-tm/.35,1-(sc.dur-tm)/.35);if(fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,fade)})`;ctx.fillRect(0,0,w,h)}}
+ if(!still){const fl=sc.clip?.12:.35,fade=Math.max(0,1-tm/fl,1-(sc.dur-tm)/fl);if(fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,fade)})`;ctx.fillRect(0,0,w,h)}}
 }
 function resize(q){const s=q||720,l=Math.round(s*16/9);const[w,h]=P.aspect==="16:9"?[l,s]:P.aspect==="9:16"?[s,l]:[s,s];view.width=w;view.height=h}
 
@@ -348,7 +369,7 @@ function startAudio(from){const ac=audio();ac.resume();const off=offsets(),now=a
  const m=bufs[P.music];if(m&&total()>from)add(m,0,from%m.duration,P.vol,true,total()-from)}
 function stopAudio(){for(const s of sources){try{s.stop()}catch(e){}}sources=[]}
 function play(){if(pos>=total()-.05)pos=0;playing=true;t0=performance.now()-pos*1000;startAudio(pos);syncPlay()}
-function pause(){playing=false;stopAudio();syncPlay()}
+function pause(){playing=false;stopAudio();if(vidOn){vidOn.pause();vidOn=null}syncPlay()}
 function syncPlay(){$("playBtn").textContent=t(playing?"pause":"play")}
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 function tick(){
@@ -375,10 +396,10 @@ async function exportVideo(){
   const stream=view.captureStream(30);const hasAudio=bufs[P.music]||P.scenes.some(s=>bufs[s.voice]);
   if(hasAudio){dest=ac.createMediaStreamDestination();stream.addTrack(dest.stream.getAudioTracks()[0])}
   const type=["video/mp4;codecs=avc1.4d002a,mp4a.40.2","video/mp4;codecs=avc1,opus","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
-  const r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:P.quality==="1080"?10e6:6e6}),chunks=[];
+  const r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:total()>240?(P.quality==="1080"?5e6:3e6):(P.quality==="1080"?10e6:6e6)}),chunks=[];
   r.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());if(r.cancelled)return;const ext=type.includes("mp4")?"mp4":"webm";result={name:"video-3d."+ext,blob:new Blob(chunks,{type:type.split(";")[0]})};labels();say(t("ready"))};
-  rec=r;lock(true);r.start(500);play();say(t("rec"));labels();
+  rec=r;lock(true);r.start(500);play();say(t("rec")+(total()>240?" · វីដេអូវែង៖ ការនាំចេញចំណាយពេលស្មើនឹងរយៈពេលវីដេអូ។ សូមកុំប្តូរផ្ទាំង ឬបិទអេក្រង់។":""));labels();
  }catch(e){cancelRec();say(t("noRec"),true)}}
 function endRec(){rec=null;dest=null;lock(false);pause();resize();pos=0;labels()}
 function finishRec(){if(rec.state!=="inactive")rec.stop();endRec()}
@@ -448,7 +469,7 @@ on("uiLang","click",()=>{ui=ui==="km"?"en":"km";try{localStorage.setItem("ui",ui
 let armed=0;
 function confirmReplace(){if(Date.now()-armed<5000){armed=0;return true}armed=Date.now();say(t("replace"));return false}
 on("newBtn","click",()=>{if(!confirmReplace())return;pause();P=sample0();P.scenes=[scene()];si=oi=0;pos=0;resize();changed();refresh();say("")});
-on("saveBtn","click",()=>{const used=new Set([P.music]);for(const s of P.scenes){used.add(s.voice);used.add(s.bgImg);for(const o of s.objects)used.add(o.img)}
+on("saveBtn","click",()=>{const used=new Set([P.music]);for(const s of P.scenes){used.add(s.voice);used.add(s.bgImg);used.add(s.clip);for(const o of s.objects)used.add(o.img)}
  const media={};for(const id of used)if(M[id])media[id]=M[id];saveFile("project-3d.json",new Blob([JSON.stringify({project:P,media})]))});
 on("openBtn","click",()=>$("openFile").click());
 /* keep only well-formed values from a project file or AI answer */
@@ -456,13 +477,13 @@ const num=(v,d,a,b)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 const hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
 const str=v=>typeof v==="string"?v.slice(0,500):"";
 function clean(p){const d=sample0(),pickOf=(v,l,x)=>l.includes(v)?v:x;
- const scenes=p.scenes.slice(0,60).map(s=>scene({dur:num(s.dur,5,1,120),bg1:hex(s.bg1,"#1d2b64"),bg2:hex(s.bg2,"#f0a36b"),floor:s.floor!==false,cam:pickOf(s.cam,CAMS,"zoom"),titleKm:str(s.titleKm),titleEn:str(s.titleEn),subKm:str(s.subKm),subEn:str(s.subEn),voice:typeof s.voice==="string"?s.voice:null,bgImg:typeof s.bgImg==="string"?s.bgImg:null,motion:MOTIONS.includes(s.motion)?s.motion:"auto",prompt:String(s.prompt||"").slice(0,900),
+ const scenes=p.scenes.slice(0,80).map(s=>scene({dur:num(s.dur,5,1,120),bg1:hex(s.bg1,"#1d2b64"),bg2:hex(s.bg2,"#f0a36b"),floor:s.floor!==false,cam:pickOf(s.cam,CAMS,"zoom"),titleKm:str(s.titleKm),titleEn:str(s.titleEn),subKm:str(s.subKm),subEn:str(s.subEn),voice:typeof s.voice==="string"?s.voice:null,bgImg:typeof s.bgImg==="string"?s.bgImg:null,motion:MOTIONS.includes(s.motion)?s.motion:"auto",prompt:String(s.prompt||"").slice(0,900),action:s.action===true,motionPrompt:str(s.motionPrompt),clip:typeof s.clip==="string"?s.clip:null,
   objects:(Array.isArray(s.objects)?s.objects:[]).slice(0,30).filter(o=>TYPES.includes(o.type)||o.type==="image").map(o=>obj(o.type,{img:o.img,color:hex(o.color,"#f2b544"),x:num(o.x,0,-8,8),y:num(o.y,0,-2,6),z:num(o.z,0,-8,6),s:num(o.s,1,.2,3),rot:num(o.rot,0,-180,180),anim:pickOf(o.anim,ANIMS,"none")}))}));
  if(!scenes.length)throw new Error("empty");
  return{v:1,aspect:pickOf(p.aspect,["16:9","9:16","1:1"],d.aspect),vlang:pickOf(p.vlang,["both","km","en"],"both"),quality:pickOf(p.quality,["720","1080"],"720"),music:typeof p.music==="string"?p.music:null,vol:num(p.vol,.4,0,1),scenes}}
 on("openFile","change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;pause();
  try{const d=JSON.parse(await f.text()),next=clean(d.project);
-  for(const[id,m]of Object.entries(d.media||{}))if(m&&String(m.url).startsWith("data:")&&["image","audio"].includes(m.kind)){M[id]=m;dbPut("m:"+id,m);await loadMedia(id)}
+  for(const[id,m]of Object.entries(d.media||{}))if(m&&String(m.url).startsWith("data:")&&["image","audio","video"].includes(m.kind)){M[id]=m;dbPut("m:"+id,m);await loadMedia(id)}
   P=next;si=oi=0;pos=0;resize();changed();refresh();say("")}catch(err){say(t("badFile"),true)}});
 
 /* drag objects on the stage */
@@ -489,20 +510,22 @@ async function fetchPicture(url,prompt,style){
   return await storeImage("scene.jpg",await jpeg(d.image))}
  catch(e){throw e.name==="AbortError"?new Error("ការតភ្ជាប់អស់ពេល"):e}
  finally{clearTimeout(to)}}
+/* run fn over items with a few at a time; stop after 3 failures in a row (e.g. wrong key) */
+async function pool(items,n,fn){let next=0,streak=0,problem="",ok=0,done=0;
+ async function worker(){while(!job.cancel&&streak<3){const k=next++;if(k>=items.length)return;
+  try{await fn(items[k],k);ok++;streak=0}catch(e){streak++;problem=e.message||"error"}done++;$("aiProg").value=done/items.length}}
+ await Promise.all(Array.from({length:n},worker));return{ok,problem:streak>=3?problem:"",failed:done-ok,total:items.length}}
 async function makeImages(planUrl){
- const url=new URL("image",planUrl.href).href,style=$("aiStyle").value,n=P.scenes.length;let ok=0,problem="";
- job={cancel:false};$("aiProg").hidden=false;$("aiStop").hidden=false;
- for(let i=0;i<n&&!job.cancel;i++){const s=P.scenes[i];if(!s.prompt)continue;
-  $("aiProg").value=i/n;aiStatus(t("picBusy")+" "+(i+1)+"/"+n+"…");
-  try{s.bgImg=await fetchPicture(url,s.prompt,style);s.objects=[];s.floor=false;ok++;changed();refresh()}
-  catch(e){problem=e.message||"error";break}}
+ const url=new URL("image",planUrl.href).href,style=$("aiStyle").value,todo=P.scenes.filter(s=>s.prompt&&!s.bgImg);
+ job={cancel:false};$("aiProg").hidden=false;$("aiProg").value=0;$("aiStop").hidden=false;aiStatus(t("picBusy")+" 0/"+todo.length+"…");let c=0;
+ const r=await pool(todo,3,async s=>{s.bgImg=await fetchPicture(url,s.prompt,style);s.objects=[];s.floor=false;aiStatus(t("picBusy")+" "+(++c)+"/"+todo.length+"…");changed();refresh()});
  const stopped=job.cancel;job=null;$("aiProg").hidden=true;$("aiStop").hidden=true;
- if(problem)aiStatus(t("picsFail")+" "+problem+" ("+ok+"/"+n+")",true);else aiStatus(stopped?t("cancelled"):t("picsDone"));
+ if(r.problem)aiStatus(t("picsFail")+" "+r.problem+" ("+r.ok+"/"+r.total+")",true);else if(r.failed)aiStatus("រូបភាពខ្លះបរាជ័យ ("+r.ok+"/"+r.total+")។ ចុចឈុតនោះ រួចចុច «បង្កើតរូបភាព» ម្ដងទៀត។",true);else aiStatus(stopped?t("cancelled"):t("picsDone"));
 }
 function refreshPic(){const s=S();options($("picMotion"),MOTIONS.map(m=>[m,t("m_"+m)]),s.motion||"auto");
  const m=M[s.bgImg],th=$("picThumb");
  if(m){if(th.dataset.id!==s.bgImg){th.src=m.url;th.dataset.id=s.bgImg}th.hidden=false}else{th.hidden=true;th.removeAttribute("src");th.dataset.id=""}
- $("picDel").hidden=!m}
+ $("picDel").hidden=!m;const cv=vids[s.clip];$("clipDel").hidden=!cv;$("clipInfo").textContent=cv?"មានវីដេអូ AI ("+(cv.duration||0).toFixed(1)+" វិនាទី)។ វីដេអូ AI គ្មានសំឡេង — សំឡេងអានខ្មែរចាក់ដាច់ដោយឡែក។":""}
 on("picMotion","change",()=>{S().motion=$("picMotion").value;changed()});
 on("picDel","click",edit(()=>{S().bgImg=null}));
 on("picGen","click",async()=>{const s=S();if(!s.prompt.trim()){say(t("noPrompt"));return}pause();$("picGen").disabled=true;say(t("picBusy")+"…");
@@ -529,15 +552,13 @@ async function fetchVoice(url,text){
  catch(e){throw e.name==="AbortError"?new Error("ការតភ្ជាប់អស់ពេល"):e}
  finally{clearTimeout(to)}}
 async function makeVoices(){
- const url=speechEndpoint(),n=P.scenes.length;let ok=0,problem="";
- job={cancel:false};$("aiProg").hidden=false;$("aiStop").hidden=false;
- for(let i=0;i<n&&!job.cancel;i++){const s=P.scenes[i],text=(s.subKm||s.subEn||"").trim();if(!text)continue;
-  $("aiProg").value=i/n;aiStatus("កំពុងបង្កើតសំឡេង "+(i+1)+"/"+n+"…");
-  try{const id=await fetchVoice(url,text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);ok++;changed();refresh()}
-  catch(e){problem=e.message||"error";break}}
+ const url=speechEndpoint(),todo=P.scenes.filter(s=>(s.subKm||s.subEn||"").trim()&&!M[s.voice]);
+ job={cancel:false};$("aiProg").hidden=false;$("aiProg").value=0;$("aiStop").hidden=false;let c=0;aiStatus("កំពុងបង្កើតសំឡេង 0/"+todo.length+"…");
+ const r=await pool(todo,3,async s=>{const id=await fetchVoice(url,(s.subKm||s.subEn).trim());s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);aiStatus("កំពុងបង្កើតសំឡេង "+(++c)+"/"+todo.length+"…");changed();refresh()});
  const stopped=job.cancel;job=null;$("aiProg").hidden=true;$("aiStop").hidden=true;
- if(problem)aiStatus("បង្កើតសំឡេងមិនបានទេ៖ "+problem+" ("+ok+"/"+n+")",true);
- else aiStatus(stopped?t("cancelled"):"រួចរាល់៖ បានបង្កើតសំឡេង "+ok+" ឈុត។ សូមចុច «ចាក់» ដើម្បីស្តាប់។")}
+ if(r.problem)aiStatus("បង្កើតសំឡេងមិនបានទេ៖ "+r.problem+" ("+r.ok+"/"+r.total+")",true);
+ else if(r.failed)aiStatus("សំឡេងខ្លះបរាជ័យ ("+r.ok+"/"+r.total+")។ ប្រើប៊ូតុង «បង្កើតសំឡេងសម្រាប់ឈុតទាំងអស់» ម្ដងទៀត ដើម្បីបំពេញឈុតដែលនៅខ្វះ។",true);
+ else aiStatus(stopped?t("cancelled"):"រួចរាល់៖ បានបង្កើតសំឡេង "+r.ok+" ឈុត។ សូមចុច «ចាក់» ដើម្បីស្តាប់។")}
 on("voiceGen","click",async()=>{const s=S(),text=(s.subKm||s.subEn||"").trim();if(!text){say(t("needText"));return}
  pause();$("voiceGen").disabled=true;say("កំពុងបង្កើតសំឡេង…");
  try{const id=await fetchVoice(speechEndpoint(),text);s.voice=id;s.dur=Math.max(s.dur,Math.ceil((bufs[id].duration+.5)*2)/2);changed();refresh();say("រួចរាល់៖ សំឡេងថ្មីសម្រាប់ឈុតនេះ។ ចុច «ចាក់» ដើម្បីស្តាប់។")}
@@ -581,7 +602,7 @@ on("aiVoiceBtn","click",async()=>{pause();setAiBusy(true);try{await makeVoices()
 let AI=null;
 const AI_ENDPOINT_KEY="studio3d_ai_endpoint";
 function aiStatus(message,isError=false){const el=$("aiStatus");if(el)el.textContent=message;say(message,isError)}
-function setAiBusy(on){$("aiBtn").disabled=on;$("aiPreviewBtn").disabled=on;$("aiVoiceBtn").disabled=on;$("aiMusicBtn").disabled=on}
+function setAiBusy(on){$("aiBtn").disabled=on;$("aiPreviewBtn").disabled=on;$("aiVoiceBtn").disabled=on;$("aiMusicBtn").disabled=on;$("aiEstBtn").disabled=on}
 let job=null;
 function buildDemoScenes(topic,duration){
  const count=Math.max(3,Math.min(8,Math.ceil(duration/10))),each=duration/count;
@@ -604,16 +625,30 @@ function buildDemoScenes(topic,duration){
 }
 function normalizeAiScenes(data,duration){
  if(!data||!Array.isArray(data.scenes)||!data.scenes.length)throw new Error("Backend មិនបានផ្ញើ scenes ត្រឹមត្រូវទេ។");
- const source=data.scenes.slice(0,12);
+ const source=data.scenes.slice(0,80);
  const per=duration/source.length;
- const draft=clean({scenes:source.map((sc,i)=>Object.assign({},sc,{dur:i===source.length-1?duration-per*(source.length-1):per,voice:null,prompt:[data.characters,sc.imagePrompt].filter(Boolean).join(" "),motion:sc.motion}))});
+ const draft=clean({scenes:source.map((sc,i)=>Object.assign({},sc,{dur:data.chunked?num(sc.dur,per,1,120):(i===source.length-1?duration-per*(source.length-1):per),voice:null,prompt:[data.characters,sc.imagePrompt].filter(Boolean).join(" "),motion:sc.motion}))});
  draft.aspect=$("aiAspect").value;
  draft.quality=$("aiQuality").value;
  draft.vlang="km";
- const sum=draft.scenes.reduce((a,x)=>a+x.dur,0);
- if(Math.abs(sum-duration)>.05)throw new Error("រយៈពេលឈុតឆាកមិនត្រឹមត្រូវ។");
+ if(!data.chunked){const sum=draft.scenes.reduce((a,x)=>a+x.dur,0);if(Math.abs(sum-duration)>.05)throw new Error("រយៈពេលឈុតឆាកមិនត្រឹមត្រូវទេ។")}
  return draft;
 }
+async function postPlan(href,body){
+ for(let k=0;;k++){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),120000);
+  try{const r=await fetch(href,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify(body)});
+   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("Backend HTTP "+r.status));return d}
+  catch(e){if(k>=2)throw e;await new Promise(r=>setTimeout(r,3000))}
+  finally{clearTimeout(timeout)}}}
+/* videos longer than 2 minutes: the story is planned chapter by chapter (about 60 s each) so it stays one story */
+async function planLong(href,base){
+ aiStatus("កំពុងរៀបចំរចនាសម្ព័ន្ធរឿងវែង…");
+ const o=await postPlan(href,Object.assign({},base,{mode:"outline"})),scenes=[];
+ for(let i=0;i<o.chapters.length;i++){aiStatus("កំពុងសរសេរឈុតឆាក ជំពូក "+(i+1)+"/"+o.chapters.length+"…");
+  const c=await postPlan(href,Object.assign({},base,{mode:"chapter",characters:o.characters,chapters:o.chapters,index:i,perChapter:6}));
+  scenes.push(...c.scenes)}
+ return{characters:o.characters,scenes,chunked:true}}
 async function requestAiPlan(){
  const topic=$("aiTopic").value.trim(),duration=Number($("aiDuration").value);
  if(!topic){aiStatus("សូមសរសេររឿងជាភាសាខ្មែរជាមុនសិន។",true);return}
@@ -625,23 +660,65 @@ async function requestAiPlan(){
  pause();setAiBusy(true);aiStatus("កំពុងផ្ញើរឿងទៅ AI Backend…");
  try{
   localStorage.setItem(AI_ENDPOINT_KEY,url.href);
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),120000);
-  let response;
-  try{response=await fetch(url.href,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-   body:JSON.stringify({prompt:topic,language:"km",style:$("aiStyle").value,voice:"km",duration,aspect:$("aiAspect").value,quality:$("aiQuality").value,
-    output_schema:{scenes:[{titleKm:"string",titleEn:"string",subKm:"string",subEn:"string",dur:"number",bg1:"#rrggbb",bg2:"#rrggbb",cam:"zoom|pan|circle|still",objects:[{type:"person|temple|tree|house|box|sphere|star",color:"#rrggbb",x:"number",y:"number",z:"number",s:"number",anim:"none|spin|float|bounce|orbit|pulse"}]}]}})});
-  }finally{clearTimeout(timeout)}
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(payload.error||("Backend HTTP "+response.status));
+  const base={prompt:topic,language:"km",style:$("aiStyle").value,voice:"km",duration,aspect:$("aiAspect").value,quality:$("aiQuality").value};
+  const payload=duration>120?await planLong(url.href,base):await postPlan(url.href,base);
   const next=normalizeAiScenes(payload,duration);
   P.aspect=$("aiAspect").value;P.quality=$("aiQuality").value;P.vlang="km";P.scenes=next.scenes;P.music=null;
   si=oi=0;pos=0;resize();changed();refresh();aiStatus("បានបង្កើត Storyboard ដោយ AI។ សូមពិនិត្យឈុតឆាក មុននាំចេញវីដេអូ។");
   if($("aiImages").checked)await makeImages(url);
   if($("aiVoiceOn").checked)await makeVoices();
   if($("aiMusicOn").checked)await makeMusic();
+  if($("aiClips").checked)await makeAllClips(url);
  }catch(e){aiStatus(e.name==="AbortError"?"ការតភ្ជាប់អស់ពេល។ សូមពិនិត្យ Backend Server។":"មិនអាចបង្កើតបានទេ៖ "+(e.message||"Network error")+"។ ពិនិត្យ URL, CORS និង Backend logs។",true)}
  finally{setAiBusy(false)}
 }
+/* ---------- AI video clips (people really walk, gesture and talk) ---------- */
+let CLIPCFG={price:.10,seconds:8,enabled:true};
+const money=n=>"$"+n.toFixed(2);
+function clipUrl(suffix){const v=$("aiEndpoint").value.trim()||"/api/video/plan";return new URL("clip"+suffix,new URL(v,location.href)).href}
+async function storeVideo(name,url){const id=uid();M[id]={kind:"video",name,url};await loadMedia(id);if(!vids[id]){delete M[id];throw new Error("video")}dbPut("m:"+id,M[id]);return id}
+async function generateClip(sc){
+ const m=M[sc.bgImg];if(!m)throw new Error("ឈុតនេះមិនទាន់មានរូបភាព");
+ const image=await jpeg(m.url,1280,.85);
+ const prompt=((sc.motionPrompt||"").trim()||"The people move naturally: walking, gesturing with their hands, turning their heads and talking.")+(sc.subEn?" Story moment: "+sc.subEn:"");
+ const r=await fetch(clipUrl(""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image,prompt:prompt.slice(0,880),aspect:P.aspect})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.id)throw new Error(d.error||("HTTP "+r.status));
+ for(let i=0;i<150;i++){ // up to ~12 minutes
+  if(job&&job.cancel)throw new Error(t("cancelled"));
+  await new Promise(res=>setTimeout(res,5000));
+  const q=await fetch(clipUrl("/status?id="+d.id)),st=await q.json().catch(()=>({}));
+  if(!q.ok)throw new Error(st.error||("HTTP "+q.status));
+  if(st.status==="error")throw new Error(st.error||"error");
+  if(st.status==="done"){const f=await fetch(clipUrl("/file?id="+d.id));if(!f.ok)throw new Error("HTTP "+f.status);return await storeVideo("clip.mp4",await readURL(await f.blob()))}}
+ throw new Error("ការតភ្ជាប់អស់ពេល")}
+function clipPlan(){const budget=+$("aiBudget").value||0,price=+$("aiPrice").value||0,per=price*CLIPCFG.seconds,cap=per>0?Math.floor(budget/per+1e-9):0;return{budget,price,per,cap}}
+function pickKey(n){const c=P.scenes.filter(s=>s.action&&s.bgImg&&!M[s.clip]);if(n>=c.length)return c;return Array.from({length:n},(_,k)=>c[Math.floor((k+.5)*c.length/n)])}
+function estimate(){const{budget,price,per,cap}=clipPlan();let total,cand;
+ if(P.scenes.some(s=>s.prompt)&&P.scenes.length>2){total=P.scenes.length;cand=P.scenes.filter(s=>s.action&&!M[s.clip]).length}
+ else{total=Math.round(Number($("aiDuration").value)/10);cand=Math.round(total*.4)}
+ const n=Math.min(cap,cand);
+ $("aiEst").textContent="ប៉ាន់ស្មាន៖ "+total+" ឈុត មានឈុតសកម្មភាពប្រហែល "+cand+"។ វីដេអូ AI ១ ឈុត ≈ "+money(per)+" ("+CLIPCFG.seconds+" វិ × "+money(price)+"/វិ)។ ថវិកា "+money(budget)+" អនុញ្ញាត "+cap+" ឈុត → នឹងបង្កើត "+n+" ឈុត ≈ "+money(n*per)+"។ រូបភាព AI ≈ "+money(total*.07)+" (ប្រហែល)។ សំឡេង/ភ្លេង ថ្លៃតិចតួច។ នេះគ្រាន់តែជាការប៉ាន់ស្មាន — សូមពិនិត្យតម្លៃពិតនៅ Google AI Studio។"}
+async function makeAllClips(){
+ const{cap,per}=clipPlan(),picks=pickKey(cap);
+ if(!picks.length){aiStatus(cap<1?"ថវិកាមិនគ្រប់សម្រាប់វីដេអូ AI សូមបង្កើនថវិកា។":"គ្មានឈុតសកម្មភាពដែលមានរូបភាព សម្រាប់បង្កើតវីដេអូ AI ទេ។");return}
+ if(!confirm("នឹងបង្កើតវីដេអូ AI "+picks.length+" ឈុត ប្រហែល "+money(picks.length*per)+" (ការប៉ាន់ស្មាន)។ បន្ត?")){aiStatus("បានរំលងវីដេអូ AI។");return}
+ job={cancel:false};$("aiProg").hidden=false;$("aiProg").value=0;$("aiStop").hidden=false;let c=0;aiStatus("កំពុងបង្កើតវីដេអូ AI 0/"+picks.length+" (ឈុតមួយប្រហែល 1–3 នាទី)…");
+ const r=await pool(picks,2,async s=>{s.clip=await generateClip(s);aiStatus("កំពុងបង្កើតវីដេអូ AI "+(++c)+"/"+picks.length+"…");changed();refresh()});
+ const stopped=job.cancel;job=null;$("aiProg").hidden=true;$("aiStop").hidden=true;
+ if(r.problem)aiStatus("វីដេអូ AI បរាជ័យ៖ "+r.problem+" ("+r.ok+"/"+r.total+")",true);
+ else if(r.failed)aiStatus("វីដេអូ AI ខ្លះបរាជ័យ ("+r.ok+"/"+r.total+")។ អាចសាកម្ដងទៀតនៅផ្ទាំង «រូបភាព» ក្នុងឈុតនីមួយៗ។",true);
+ else aiStatus(stopped?t("cancelled"):"រួចរាល់៖ បានបង្កើតវីដេអូ AI "+r.ok+" ឈុត។ ចុច «ចាក់» ដើម្បីមើល។")}
+on("aiEstBtn","click",estimate);
+on("clipDel","click",edit(()=>{S().clip=null}));
+on("clipGen","click",async()=>{const s=S();if(!s.bgImg){say("សូមបង្កើតរូបភាពឈុតនេះជាមុនសិន។");return}
+ const{price}=clipPlan();if(!confirm("បង្កើតវីដេអូ AI ឈុតនេះ ប្រហែល "+money(price*CLIPCFG.seconds)+" (ការប៉ាន់ស្មាន)។ បន្ត?"))return;
+ pause();$("clipGen").disabled=true;say("កំពុងបង្កើតវីដេអូ AI… (1–3 នាទី សូមកុំបិទទំព័រ)");
+ try{s.clip=await generateClip(s);changed();refresh();say("រួចរាល់៖ ឈុតនេះមានវីដេអូ AI ហើយ។ ចុច «ចាក់» ដើម្បីមើល។")}
+ catch(e){say("បង្កើតវីដេអូ AI មិនបានទេ៖ "+(e.message||"error"),true)}
+ $("clipGen").disabled=false});
+async function loadHealth(){try{const u=new URL("../health",new URL($("aiEndpoint").value.trim()||"/api/video/plan",location.href)),h=await (await fetch(u)).json(),c=h.clips;if(!c)return;
+ CLIPCFG={price:c.pricePerSec,seconds:c.clipSeconds,enabled:c.enabled};$("aiPrice").value=c.pricePerSec;
+ if(!c.enabled){$("aiClips").checked=false;$("aiClips").disabled=true;$("clipGen").disabled=true;$("aiEst").textContent=c.needsPassword?"វីដេអូ AI មិនទាន់បើកទេ៖ សូមដាក់ STUDIO_PASSWORD (ពាក្យសម្ងាត់ការពារគណនី) ក្នុង Render > Environment រួច Deploy ម្ដងទៀត។":"វីដេអូ AI មិនទាន់បើកទេ៖ មិនទាន់មាន Gemini API Key។"}}catch(e){}}
 function useDemoPlan(){
  const topic=$("aiTopic").value.trim()||"រឿងគំរូ៖ មិត្តភក្តិជួបជុំគ្នា និងចែករំលែកភាពរីករាយ។";
  const duration=Number($("aiDuration").value);
@@ -652,6 +729,7 @@ function useDemoPlan(){
 on("aiBtn","click",requestAiPlan);
 on("aiPreviewBtn","click",useDemoPlan);
 try{$("aiEndpoint").value=localStorage.getItem(AI_ENDPOINT_KEY)||"/api/video/plan"}catch(e){$("aiEndpoint").value="/api/video/plan"}
+loadHealth();
 async function initAI(){
  AI=window.claude?await window.claude.use("sample"):null;
  if(AI){$("trRow").hidden=false}
@@ -674,7 +752,7 @@ on("toEn","click",()=>translate(false));on("toKm","click",()=>translate(true));
  requestAnimationFrame(tick);initAI();
  idb=await openDb();
  const saved=await dbGet("project");
- if(saved){try{const p=clean(saved);const ids=[p.music,...p.scenes.flatMap(s=>[s.voice,s.bgImg,...s.objects.map(o=>o.img)])].filter(Boolean);
+ if(saved){try{const p=clean(saved);const ids=[p.music,...p.scenes.flatMap(s=>[s.voice,s.bgImg,s.clip,...s.objects.map(o=>o.img)])].filter(Boolean);
   for(const id of ids){const m=await dbGet("m:"+id);if(m){M[id]=m;await loadMedia(id)}}
   P=p;si=oi=0;pos=0;resize();refresh()}catch(e){}}
  try{await document.fonts.load('700 20px "Kantumruy Pro"',"ក A")}catch(e){}

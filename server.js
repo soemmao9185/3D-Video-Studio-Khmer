@@ -3,6 +3,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,7 +20,9 @@ const env = (k, d = "") => process.env[k] || d;
 const realKey = (k) => (k && !/^put_your|your_real_key|^sk-\.\.\.$/i.test(k) ? k : "");
 const PORT = Number(env("PORT", "3000"));
 const OPENAI_KEY = realKey(env("OPENAI_API_KEY"));
-const GEMINI_KEY = realKey(env("GEMINI_API_KEY"));
+// Several Gemini keys can be used together: GEMINI_API_KEYS="key1,key2,key3" (commas, spaces or new lines). GEMINI_API_KEY (single) still works.
+const GEMINI_KEYS = [...new Set(`${env("GEMINI_API_KEYS")},${env("GEMINI_API_KEY")}`.split(/[\s,;]+/).map((k) => realKey(k.trim().replace(/^["']|["']$/g, ""))).filter(Boolean))];
+const GEMINI_KEY = GEMINI_KEYS[0] || "";
 const OPENAI_BASE = env("OPENAI_BASE_URL", "https://api.openai.com/v1");
 const GEMINI_BASE = env("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta");
 const TEXT_MODEL = env("OPENAI_MODEL", "gpt-4o-mini");
@@ -30,7 +33,7 @@ const GEMINI_IMAGE_MODELS = [env("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
 const OPENAI_IMAGE_QUALITY = env("OPENAI_IMAGE_QUALITY", "high"); // gpt-image-1: low | medium | high
 // Main provider = Gemini (override with PLAN_PROVIDER / IMAGE_PROVIDER = "openai").
 // If the other provider also has a key, it is used automatically as a backup when the main one is busy or fails.
-const hasKey = { openai: !!OPENAI_KEY, gemini: !!GEMINI_KEY };
+const hasKey = { openai: !!OPENAI_KEY, gemini: GEMINI_KEYS.length > 0 };
 const otherOf = (p) => (p === "openai" ? "gemini" : "openai");
 const choose = (want) => (hasKey[want] ? want : hasKey.gemini ? "gemini" : hasKey.openai ? "openai" : "none");
 const PLAN_PROVIDER = choose(env("PLAN_PROVIDER", "gemini"));
@@ -63,6 +66,40 @@ async function postJson(url, headers, body, timeout = 120000) {
     if (!r.ok) throw new HttpError(r.status, (json && (json.error?.message || json.error)) || text.slice(0, 300));
     return json;
   } finally { clearTimeout(timer); }
+}
+
+/* ---------- several Gemini keys: round-robin + automatic switch when a key is bad or out of quota ---------- */
+const keyState = GEMINI_KEYS.map(() => ({ until: 0, fails: 0 }));
+let keyCursor = 0;
+function pickKeys() { // healthy keys first (round-robin), then keys that are cooling down
+  const now = Date.now(), n = GEMINI_KEYS.length, order = [];
+  for (let i = 0; i < n; i++) order.push((keyCursor + i) % n);
+  keyCursor = (keyCursor + 1) % Math.max(n, 1);
+  return [...order.filter((i) => keyState[i].until <= now), ...order.filter((i) => keyState[i].until > now)];
+}
+async function withGeminiKey(fn) {
+  let last;
+  for (const i of pickKeys()) {
+    try { const r = await fn(GEMINI_KEYS[i]); keyState[i].fails = 0; return r; }
+    catch (e) {
+      last = e;
+      if (e?.status === 401 || e?.status === 403) { keyState[i].until = Date.now() + 60 * 60 * 1000; console.warn(`[gemini] key #${i + 1} rejected (${e.status}); paused 1h`); }
+      else if (e?.status === 429) { keyState[i].until = Date.now() + 60 * 1000; console.warn(`[gemini] key #${i + 1} busy/out of quota (429); paused 1 min`); }
+      else throw e;
+    }
+  }
+  throw last || new HttpError(401, "no Gemini key");
+}
+const gpost = (url, body, timeout) => withGeminiKey((k) => postJson(url, { "x-goog-api-key": k }, body, timeout));
+async function gget(url, timeout = 60000, raw = false) {
+  return withGeminiKey(async (k) => {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout);
+    try {
+      const r = await fetch(url, { headers: { "x-goog-api-key": k }, signal: ctl.signal });
+      if (!r.ok) throw new HttpError(r.status, (await r.text()).slice(0, 300));
+      return raw ? Buffer.from(await r.arrayBuffer()) : await r.json();
+    } finally { clearTimeout(timer); }
+  });
 }
 
 /* ---------- retry + backup provider ---------- */
@@ -113,23 +150,24 @@ const motions = ["zin", "zout", "left", "right", "up"];
 const allowedStyles = new Set(["pixar", "3d", "realistic", "cartoon"]);
 const allowedAspects = new Set(["16:9", "9:16", "1:1"]);
 const allowedQualities = new Set(["720", "1080"]);
-const allowedDurations = new Set([30, 60, 90, 120]);
+const allowedDurations = new Set([30, 60, 90, 120, 180, 300, 420, 600]);
 
 const SYSTEM = [
   "You are a storyboard writer for a Khmer-language animated video studio.",
   "Reply with ONLY one JSON object, no markdown.",
-  'Shape: {"characters":string,"scenes":[{"titleKm":string,"titleEn":string,"subKm":string,"subEn":string,"imagePrompt":string,"motion":"zin|zout|left|right|up","bg1":"#rrggbb","bg2":"#rrggbb","cam":"still|zoom|pan|circle","objects":[{"type":"person|temple|tree|house|box|sphere|torus|cylinder|cone|pyramid|gem|star","color":"#rrggbb","x":number,"y":number,"z":number,"s":number,"anim":"none|spin|float|bounce|orbit|pulse"}]}]}',
+  'Shape: {"characters":string,"scenes":[{"titleKm":string,"titleEn":string,"subKm":string,"subEn":string,"imagePrompt":string,"motion":"zin|zout|left|right|up","bg1":"#rrggbb","bg2":"#rrggbb","cam":"still|zoom|pan|circle","action":boolean,"motionPrompt":string,"objects":[{"type":"person|temple|tree|house|box|sphere|torus|cylinder|cone|pyramid|gem|star","color":"#rrggbb","x":number,"y":number,"z":number,"s":number,"anim":"none|spin|float|bounce|orbit|pulse"}]}]}',
   '"characters": ONE English sentence (max 40 words) describing the recurring characters (age, clothes, hair) and the setting, so every picture looks consistent.',
   "titleKm/titleEn: 2 to 4 words. subKm: narration in natural spoken Khmer, 1 to 2 short sentences. subEn: the same in English.",
   '"imagePrompt": English, max 45 words, ONE single picture for the scene: who is doing what, where, mood, camera angle. No text in the picture.',
   "Respect the user's story. Beginning, middle and end. If the story fits, set it in Cambodia (Khmer villages, temples, rice fields).",
   "If the visual style is realistic, write characters and imagePrompt like a photographer's brief for REAL people (ethnicity, age, clothes, expression, natural light, lens, location) and never use the words cartoon, 3D, animated or Pixar.",
+  '"action": true only when people clearly MOVE in the scene (walking, running, working, dancing, hugging, gesturing, talking to someone), otherwise false. "motionPrompt": English, max 45 words, how a real person moves for 8 seconds: walking pace and direction, hand gestures, head turns, facial expressions, mouth moving while talking, slow camera movement. Natural human movement only.',
   "objects: 1 to 3 simple 3D placeholders (used only if the picture cannot be generated)."
 ].join(" ");
 
-function normalizePlan(raw, duration) {
-  if (!raw || !Array.isArray(raw.scenes) || raw.scenes.length < 3) throw new Error("Model did not return enough scenes");
-  const source = raw.scenes.slice(0, 12);
+function normalizePlan(raw, duration, max = 12) {
+  if (!raw || !Array.isArray(raw.scenes) || raw.scenes.length < 2) throw new Error("Model did not return enough scenes");
+  const source = raw.scenes.slice(0, max);
   const each = duration / source.length;
   const characters = String(raw.characters || "").slice(0, 400);
   return {
@@ -141,6 +179,8 @@ function normalizePlan(raw, duration) {
       subEn: String(s.subEn || "").slice(0, 500),
       imagePrompt: String(s.imagePrompt || "").slice(0, 600),
       motion: motions.includes(s.motion) ? s.motion : "auto",
+      action: s.action === true,
+      motionPrompt: String(s.motionPrompt || "").slice(0, 500),
       dur: i === source.length - 1 ? duration - each * (source.length - 1) : each,
       bg1: hex(s.bg1, "#1d2b64"),
       bg2: hex(s.bg2, "#f0a36b"),
@@ -169,7 +209,7 @@ async function planGemini(userText) {
   let last;
   for (const model of uniq(GEMINI_TEXT_MODELS)) {
     try {
-      const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
+      const j = await gpost(`${GEMINI_BASE}/models/${model}:generateContent`, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ parts: [{ text: userText }] }],
         generationConfig: { responseMimeType: "application/json" }
@@ -225,7 +265,7 @@ async function imageGemini(prompt, aspect) {
   for (const model of uniq(GEMINI_IMAGE_MODELS)) {
     for (const cfg of [{ responseFormat: { image: { aspectRatio: aspect } } }, { imageConfig: { aspectRatio: aspect } }, {}]) {
       try {
-        const j = await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
+        const j = await gpost(`${GEMINI_BASE}/models/${model}:generateContent`, {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseModalities: ["TEXT", "IMAGE"], ...cfg }
         }, 180000);
@@ -251,8 +291,9 @@ const makeImage = (prompt, aspect) => runWithFallback("image", IMAGE_PROVIDER, I
 const GEMINI_VOICE = env("GEMINI_VOICE", "Kore");
 const OPENAI_TTS_MODEL = env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts");
 const OPENAI_VOICE = env("OPENAI_VOICE", "alloy");
-const SPEECH_PROVIDER = choose(env("SPEECH_PROVIDER", "gemini"));
-const SPEECH_FALLBACK = SPEECH_PROVIDER !== "none" && hasKey[otherOf(SPEECH_PROVIDER)] ? otherOf(SPEECH_PROVIDER) : "";
+const SPEECH_PROVIDER = env("SPEECH_PROVIDER") === "openai" ? choose("openai") : hasKey.gemini ? "gemini" : "none";
+// Voice = Gemini only (OpenAI voice is not used as a backup). To allow OpenAI voice again set SPEECH_ALLOW_OPENAI=1.
+const SPEECH_FALLBACK = env("SPEECH_ALLOW_OPENAI") === "1" && SPEECH_PROVIDER !== "none" && hasKey[otherOf(SPEECH_PROVIDER)] ? otherOf(SPEECH_PROVIDER) : "";
 const SPEECH_MAX = Number(env("SPEECH_LIMIT_PER_15_MIN", "120"));
 // Tried in order; a model/API that is missing or rejects the request (400/404) or is busy -> next one.
 const GEMINI_TTS_ATTEMPTS = [
@@ -291,13 +332,13 @@ async function speechGemini(text) {
   for (const { api, model } of GEMINI_TTS_ATTEMPTS) {
     try {
       const j = api === "interactions"
-        ? await postJson(`${GEMINI_BASE}/interactions`, { "x-goog-api-key": GEMINI_KEY }, {
+        ? await gpost(`${GEMINI_BASE}/interactions`, {
             model,
             input: [{ type: "user_input", content: [{ type: "text", text }] }],
             response_format: { type: "audio" },
             generation_config: { speech_config: [{ voice: GEMINI_VOICE }] }
           }, 120000)
-        : await postJson(`${GEMINI_BASE}/models/${model}:generateContent`, { "x-goog-api-key": GEMINI_KEY }, {
+        : await gpost(`${GEMINI_BASE}/models/${model}:generateContent`, {
             contents: [{ parts: [{ text }] }],
             generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: GEMINI_VOICE } } } }
           }, 120000);
@@ -330,6 +371,64 @@ async function speechOpenAI(text) {
 
 const speechFns = { openai: speechOpenAI, gemini: speechGemini };
 
+
+/* ---------- AI video clips (Gemini Omni, image -> moving video) ---------- */
+const VIDEO_MODEL = env("GEMINI_VIDEO_MODEL", "gemini-omni-1.1-flash");
+const VIDEO_RES = env("VIDEO_RESOLUTION", "720p");
+const VIDEO_PRICE = Number(env("VIDEO_PRICE_PER_SEC", "0.10"));   // ASSUMPTION - check Google's price page and set the real value in Render
+const VIDEO_SECONDS = Number(env("VIDEO_CLIP_SECONDS", "8"));     // ASSUMPTION - length of one clip
+const VIDEO_DAILY_CAP = Number(env("VIDEO_DAILY_CAP", "12"));
+const PASSWORD = env("STUDIO_PASSWORD");
+const jobs = new Map();
+let capDay = "", capCount = 0;
+function takeDailySlot() {
+  const day = new Date().toISOString().slice(0, 10);
+  if (day !== capDay) { capDay = day; capCount = 0; }
+  if (capCount >= VIDEO_DAILY_CAP) return false;
+  capCount++; return true;
+}
+function giveBackSlot() { if (capCount > 0) capCount--; }
+setInterval(() => { const now = Date.now(); for (const [id, j] of jobs) if (now - j.created > 30 * 60 * 1000) jobs.delete(id); }, 60000).unref();
+
+function findVideo(node) {
+  if (!node || typeof node !== "object") return null;
+  const type = node.type, mime = node.mime_type || node.mimeType || "";
+  if (typeof node.data === "string" && node.data.length > 1000 && (type === "video" || /video/.test(mime))) return { b64: node.data };
+  for (const k of ["uri", "url", "file_uri", "fileUri"]) if (typeof node[k] === "string" && /^https?:/.test(node[k]) && (type === "video" || /video/.test(mime) || /files\//.test(node[k]))) return { uri: node[k] };
+  for (const v of Object.values(node)) { const f = findVideo(v); if (f) return f; }
+  return null;
+}
+async function downloadVideo(uri) {
+  const m = uri.match(/files\/([A-Za-z0-9_-]+)/);
+  if (m) {
+    for (let i = 0; i < 60; i++) { // wait until the file is ACTIVE (max ~5 min)
+      const f = await gget(`${GEMINI_BASE}/files/${m[1]}`);
+      if (!f.state || f.state === "ACTIVE") break;
+      if (f.state === "FAILED") throw new HttpError(502, "Video file failed");
+      await sleep(5000);
+    }
+    try { return await gget(`${GEMINI_BASE}/files/${m[1]}:download?alt=media`, 180000, true); } catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
+  }
+  return await gget(uri + (uri.includes("?") ? "&" : "?") + "alt=media", 180000, true);
+}
+async function makeClip(job, imageB64, mime, prompt, aspect) {
+  const body = {
+    model: VIDEO_MODEL,
+    input: [{ type: "image", data: imageB64, mime_type: mime }, { type: "text", text: prompt }],
+    response_format: { type: "video", aspect_ratio: aspect === "9:16" ? "9:16" : "16:9", resolution: VIDEO_RES, delivery: "uri" },
+    generation_config: { video_config: { task: "image_to_video" } }
+  };
+  let j = await withRetry(() => gpost(`${GEMINI_BASE}/interactions`, body, 300000), "clip", 2);
+  let found = findVideo(j);
+  for (let i = 0; !found && j?.id && i < 60 && !/fail|error|cancel/i.test(String(j.status || "")); i++) { // long-running reply: poll it
+    await sleep(5000);
+    j = await gget(`${GEMINI_BASE}/interactions/${j.id}`);
+    found = findVideo(j);
+  }
+  if (!found) throw new HttpError(502, "No video returned");
+  job.file = found.b64 ? Buffer.from(found.b64, "base64") : await downloadVideo(found.uri);
+}
+
 /* ---------- error messages (Khmer) ---------- */
 function explain(e) {
   console.error("Request failed:", e?.status || "", e?.message || e);
@@ -361,6 +460,16 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const ip = req.socket.remoteAddress || "";
 
+  if (PASSWORD && url.pathname !== "/api/health") { // optional password for the whole site (user name can be anything)
+    const m = String(req.headers.authorization || "").match(/^Basic (.+)$/i);
+    const given = m ? Buffer.from(m[1], "base64").toString("utf8").split(":").slice(1).join(":") : "";
+    const a = Buffer.from(given), b2 = Buffer.from(PASSWORD);
+    if (!(a.length === b2.length && crypto.timingSafeEqual(a, b2))) {
+      res.writeHead(401, { "WWW-Authenticate": 'Basic realm="3D Video Studio", charset="UTF-8"', "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Password required");
+    }
+  }
+
   if (url.pathname.startsWith("/api/")) {
     const origin = req.headers.origin;
     if (origin) {
@@ -370,12 +479,12 @@ const server = http.createServer(async (req, res) => {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     }
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
 
     if (req.method === "GET" && url.pathname === "/api/health") {
-      return send(res, 200, { ok: true, service: "3d-video-studio-khmer", plan: PLAN_PROVIDER, planBackup: PLAN_FALLBACK || null, images: IMAGE_PROVIDER, imagesBackup: IMAGE_FALLBACK || null, speech: SPEECH_PROVIDER, speechBackup: SPEECH_FALLBACK || null });
+      return send(res, 200, { ok: true, service: "3d-video-studio-khmer", plan: PLAN_PROVIDER, planBackup: PLAN_FALLBACK || null, images: IMAGE_PROVIDER, imagesBackup: IMAGE_FALLBACK || null, speech: SPEECH_PROVIDER, speechBackup: SPEECH_FALLBACK || null, geminiKeys: GEMINI_KEYS.length, clips: { enabled: !!PASSWORD && GEMINI_KEYS.length > 0, needsPassword: !PASSWORD, pricePerSec: VIDEO_PRICE, clipSeconds: VIDEO_SECONDS, dailyCap: VIDEO_DAILY_CAP } });
     }
 
     if (req.method === "POST" && url.pathname === "/api/video/plan") {
@@ -386,12 +495,31 @@ const server = http.createServer(async (req, res) => {
         const prompt = typeof b.prompt === "string" ? b.prompt.trim() : "";
         const duration = Number(b.duration);
         if (!prompt || prompt.length > 6000) return send(res, 400, { error: "សូមបញ្ចូលរឿងជាអក្សរ (មិនលើស ៦០០០ តួអក្សរ)។" });
-        if (!allowedDurations.has(duration)) return send(res, 400, { error: "រយៈពេលត្រូវតែជា 30, 60, 90 ឬ 120 វិនាទី។" });
+        if (!allowedDurations.has(duration)) return send(res, 400, { error: "រយៈពេលមិនត្រឹមត្រូវទេ។" });
         if (!allowedStyles.has(b.style) || !allowedAspects.has(b.aspect) || !allowedQualities.has(String(b.quality))) return send(res, 400, { error: "ការកំណត់វីដេអូមិនត្រឹមត្រូវទេ។" });
+        const readJson = (text) => JSON.parse(text.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim());
+        if (b.mode === "outline") { // long videos step 1: characters + one short summary per chapter (about 60 s each)
+          const chapters = clamp(Math.round(duration / 60), 2, 10);
+          const text = await planText(`Story (Khmer or any language):\n${prompt}\n\nVisual style: ${b.style}. Total duration: ${duration} seconds.\nIGNORE the scene format above. Reply with ONLY this JSON: {"characters":string,"chapters":[string]}. "characters" = ONE English sentence (max 40 words) describing the recurring characters and the setting. "chapters" = exactly ${chapters} strings, each 1 to 3 English sentences saying what happens in that part of the story (beginning, middle, end, a clear ending).`);
+          let parsed; try { parsed = readJson(text); } catch { return send(res, 502, { error: "AI មិនបានផ្ញើទិន្នន័យផែនការត្រឹមត្រូវទេ។ សូមសាកម្ដងទៀត។" }); }
+          const list = (Array.isArray(parsed.chapters) ? parsed.chapters : []).map((x) => String(x).slice(0, 600)).filter(Boolean).slice(0, 10);
+          if (list.length < 2) return send(res, 502, { error: "AI មិនបានផ្ញើទិន្នន័យផែនការត្រឹមត្រូវទេ។ សូមសាកម្ដងទៀត។" });
+          return send(res, 200, { characters: String(parsed.characters || "").slice(0, 400), chapters: list });
+        }
+        if (b.mode === "chapter") { // long videos step 2: the scenes of ONE chapter
+          const list = (Array.isArray(b.chapters) ? b.chapters : []).map((x) => String(x).slice(0, 600)).slice(0, 10);
+          const idx = Math.floor(Number(b.index));
+          if (!(idx >= 0 && idx < list.length)) return send(res, 400, { error: "សំណើមិនត្រឹមត្រូវទេ។" });
+          const per = clamp(Math.round(Number(b.perChapter) || 6), 3, 8);
+          const chars = String(b.characters || "").slice(0, 400);
+          const text = await planText(`Full story (Khmer or any language):\n${prompt}\n\nRecurring characters (keep them identical in every picture): ${chars}\nAll chapters:\n${list.map((c, i) => `${i + 1}. ${c}`).join("\n")}\n\nNow write ONLY chapter ${idx + 1} of ${list.length}: "${list[idx]}"\nVisual style: ${b.style}. Write exactly ${per} scenes for this chapter only. ${idx === 0 ? "This is the opening." : "Continue naturally from the previous chapter."} ${idx === list.length - 1 ? "This is the ending of the story." : "Do not end the story here."} In the JSON set "characters" to the same text as above.`);
+          let parsed; try { parsed = readJson(text); } catch { return send(res, 502, { error: "AI មិនបានផ្ញើទិន្នន័យផែនការត្រឹមត្រូវទេ។ សូមសាកម្ដងទៀត។" }); }
+          return send(res, 200, normalizePlan(parsed, per * 10, 8));
+        }
         const count = clamp(Math.round(duration / 10), 3, 12);
         const text = await planText(`Story (Khmer or any language):\n${prompt}\n\nVisual style: ${b.style}. Duration: ${duration} seconds. Write exactly ${count} scenes.`);
         let parsed;
-        try { parsed = JSON.parse(text.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim()); }
+        try { parsed = readJson(text); }
         catch { return send(res, 502, { error: "AI មិនបានផ្ញើទិន្នន័យផែនការត្រឹមត្រូវទេ។ សូមសាកម្ដងទៀត។" }); }
         return send(res, 200, normalizePlan(parsed, duration));
       } catch (e) {
@@ -433,6 +561,39 @@ const server = http.createServer(async (req, res) => {
         const [status, error] = explain(e); return send(res, status, { error });
       }
     }
+    if (url.pathname.startsWith("/api/video/clip")) {
+      if (!GEMINI_KEYS.length) return send(res, 503, NO_KEY);
+      if (!PASSWORD) return send(res, 403, { error: "វីដេអូ AI ត្រូវការពាក្យសម្ងាត់ការពារគណនី។ សូមដាក់ STUDIO_PASSWORD ក្នុង Render > Environment រួច Deploy ម្ដងទៀត។" });
+      if (req.method === "POST" && url.pathname === "/api/video/clip") {
+        if (limited(ip, "clip", 30)) return send(res, 429, { error: "សំណើច្រើនពេក។ សូមរង់ចាំបន្តិច។" });
+        try {
+          const b = await readBody(req, 8 * 1024 * 1024);
+          const m = typeof b.image === "string" && b.image.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+          const prompt = typeof b.prompt === "string" ? b.prompt.trim().slice(0, 900) : "";
+          if (!m || !prompt) return send(res, 400, { error: "សូមមានរូបភាព និងការពិពណ៌នាចលនា។" });
+          if (jobs.size >= 20) return send(res, 429, { error: "កំពុងធ្វើវីដេអូច្រើនពេក។ សូមរង់ចាំបន្តិច។" });
+          if (!takeDailySlot()) return send(res, 429, { error: `ដល់ដែនកំណត់វីដេអូ AI ប្រចាំថ្ងៃហើយ (${VIDEO_DAILY_CAP} ឈុត)។ ដំឡើង VIDEO_DAILY_CAP ក្នុង Render ប្រសិនបើចង់បន្ថែម។` });
+          const id = crypto.randomBytes(8).toString("hex");
+          const job = { status: "working", created: Date.now(), file: null, error: "" };
+          jobs.set(id, job);
+          const full = `${prompt} Photorealistic, natural lifelike human movement and body language, real walking gait and hand gestures, natural facial expressions, mouths move naturally while talking. Keep the same people, clothes and place as the first frame. One continuous smooth shot at a steady 24 fps: fluid natural motion, no jump cuts, no flicker, no morphing, stable faces and hands. Silent video: no dialogue, no music, no text, no subtitles.`;
+          makeClip(job, m[2], m[1], full, b.aspect).then(() => { job.status = "done"; }, (e) => { job.status = "error"; job.error = explain(e)[1]; giveBackSlot(); });
+          return send(res, 200, { id });
+        } catch (e) {
+          if (e instanceof HttpError && (e.status === 400 || e.status === 413)) return send(res, e.status, { error: "សំណើមិនត្រឹមត្រូវទេ។" });
+          const [status, error] = explain(e); return send(res, status, { error });
+        }
+      }
+      const job = jobs.get(url.searchParams.get("id") || "");
+      if (!job) return send(res, 404, { error: "រកមិនឃើញការងារនេះទេ (Server អាចបានចាប់ផ្ដើមឡើងវិញ)។ សូមបង្កើតម្ដងទៀត។" });
+      if (req.method === "GET" && url.pathname === "/api/video/clip/status") return send(res, 200, { status: job.status, error: job.error || undefined });
+      if (req.method === "GET" && url.pathname === "/api/video/clip/file") {
+        if (job.status !== "done" || !job.file) return send(res, 409, { error: "មិនទាន់រួចទេ។" });
+        res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": job.file.length, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+        return res.end(job.file);
+      }
+      return send(res, 404, { error: "Not found" });
+    }
     return send(res, 404, { error: "Not found" });
   }
 
@@ -442,26 +603,25 @@ const server = http.createServer(async (req, res) => {
   if (rel.endsWith("/")) rel += "index.html";
   const file = path.normalize(path.join(__dirname, "public", rel));
   if (!file.startsWith(path.join(__dirname, "public") + path.sep)) { res.writeHead(403); return res.end(); }
-  const serve = (f, err, data) => {
-    if (err) return false;
-    res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "X-Content-Type-Options": "nosniff" });
-    res.end(req.method === "HEAD" ? undefined : data);
-    return true;
-  };
+  const rootIndex = path.join(__dirname, "index.html"); // the page may sit next to server.js (no public/ folder)
   fs.readFile(file, (err, data) => {
-    if (serve(file, err, data)) return;
-    // If index.html was uploaded to the repo root instead of /public, serve it from there (only that one file, never server.js or .env).
-    if (rel === "/index.html") {
-      const rootIndex = path.join(__dirname, "index.html");
-      return fs.readFile(rootIndex, (err2, data2) => { if (!serve(rootIndex, err2, data2)) { res.writeHead(404); res.end("Not found"); } });
+    if (err && path.basename(file) === "index.html" && path.dirname(file) === path.join(__dirname, "public")) {
+      return fs.readFile(rootIndex, (e2, d2) => {
+        if (e2) { res.writeHead(404); return res.end("Not found"); }
+        res.writeHead(200, { "Content-Type": MIME[".html"], "X-Content-Type-Options": "nosniff" });
+        res.end(req.method === "HEAD" ? undefined : d2);
+      });
     }
-    res.writeHead(404); res.end("Not found");
+    if (err) { res.writeHead(404); return res.end("Not found"); }
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "X-Content-Type-Options": "nosniff" });
+    res.end(req.method === "HEAD" ? undefined : data);
   });
 });
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`3D Video Studio Khmer running at http://localhost:${PORT}`);
   console.log(`Story plan: ${PLAN_PROVIDER}${PLAN_FALLBACK ? ` (backup: ${PLAN_FALLBACK})` : ""}   Pictures: ${IMAGE_PROVIDER}${IMAGE_FALLBACK ? ` (backup: ${IMAGE_FALLBACK})` : ""}`);
+  console.log(`Gemini keys: ${GEMINI_KEYS.length}   Password: ${PASSWORD ? "on" : "off"}   AI video clips: ${PASSWORD && GEMINI_KEYS.length ? "on" : "off (set STUDIO_PASSWORD)"}`);
   console.log(`Voice: ${SPEECH_PROVIDER}${SPEECH_FALLBACK ? ` (backup: ${SPEECH_FALLBACK})` : ""}`);
   console.log(`Health check: http://localhost:${PORT}/api/health`);
 });
